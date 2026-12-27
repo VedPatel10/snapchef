@@ -2,6 +2,9 @@ import { z } from 'zod';
 
 const schema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
+  // Address the browser uses to reach this API.
+  PUBLIC_URL: z.url().default('http://localhost:3000'),
+  DATA_DIR: z.string().default('.data'),
   CORS_ORIGIN: z.string().default('http://localhost:4200'),
   // Number of reverse proxies in front of the app. Rate limiting needs the real client IP.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
