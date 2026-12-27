@@ -5,6 +5,10 @@ const schema = z.object({
   // Address the browser uses to reach this API.
   PUBLIC_URL: z.url().default('http://localhost:3000'),
   DATA_DIR: z.string().default('.data'),
+  // Photos go to S3 when a bucket is set, and to DATA_DIR otherwise.
+  S3_BUCKET: z.string().min(1).optional(),
+  S3_REGION: z.string().default('us-east-1'),
+  S3_ENDPOINT: z.url().optional(),
   CORS_ORIGIN: z.string().default('http://localhost:4200'),
   // Number of reverse proxies in front of the app. Rate limiting needs the real client IP.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
