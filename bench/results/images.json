@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-28",
+  "network": "10 Mbps, 70 ms latency (simulated)",
+  "runsPerImage": 5,
+  "photos": [
+    {
+      "full": {
+        "kilobytes": 4056,
+        "medianMs": 3383
+      },
+      "thumbnail": {
+        "kilobytes": 33,
+        "medianMs": 105
+      }
+    },
+    {
+      "full": {
+        "kilobytes": 3881,
+        "medianMs": 3255
+      },
+      "thumbnail": {
+        "kilobytes": 16,
+        "medianMs": 88
+      }
+    },
+    {
+      "full": {
+        "kilobytes": 2234,
+        "medianMs": 1901
+      },
+      "thumbnail": {
+        "kilobytes": 59,
+        "medianMs": 127
+      }
+    }
+  ]
+}

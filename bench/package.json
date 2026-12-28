@@ -1,0 +1,13 @@
+{
+  "name": "snapchef-bench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "api": "node api.js",
+    "images": "node images.js"
+  },
+  "dependencies": {
+    "@playwright/test": "^1.66.1",
+    "autocannon": "^9.0.0"
+  }
+}
