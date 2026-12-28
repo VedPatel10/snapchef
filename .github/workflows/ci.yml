@@ -1,0 +1,35 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: '*/package-lock.json'
+      - name: Install
+        run: for d in backend frontend e2e; do npm ci --prefix $d; done
+      - name: Backend checks
+        working-directory: backend
+        run: npm run typecheck && npm test && npm run build
+      - name: S3 tests against a local fake server
+        working-directory: backend
+        run: |
+          pipx run --spec 'moto[server]' moto_server -p 5555 &
+          curl --retry 60 --retry-delay 1 --retry-connrefused -sf -o /dev/null http://127.0.0.1:5555/moto-api/
+          npm run test:s3
+      - name: Frontend checks
+        working-directory: frontend
+        run: npm test -- --watch=false && npm run build
+      - name: Browser tests
+        working-directory: e2e
+        run: npx playwright install --with-deps chromium && npm test
