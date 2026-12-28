@@ -11,6 +11,8 @@ import { Swing } from './swing'
 })
 export class App {
   protected readonly session = inject(Session)
+  // phones start with only the recipe names
+  protected readonly phone = window.matchMedia?.('(max-width: 40rem)').matches ?? false
   protected readonly dragging = signal(false)
   protected readonly started = computed(
     () => this.session.editing() || this.session.photo() !== null || this.session.busy() !== null,

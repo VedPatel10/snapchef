@@ -148,21 +148,25 @@
           @for (recipe of recipes; track recipe) {
             <div class="slot">
               <article class="ticket" appSwing>
-                <h3>{{ recipe.title }}</h3>
-                <p>{{ recipe.minutes }} minutes. {{ recipe.description }}</p>
-                <ul>
-                  @for (item of recipe.uses; track $index) {
-                    <li>{{ item }}</li>
-                  }
-                  @for (item of recipe.missing; track $index) {
-                    <li class="red">{{ item }} (buy)</li>
-                  }
-                </ul>
-                <ol>
-                  @for (step of recipe.steps; track $index) {
-                    <li>{{ step }}</li>
-                  }
-                </ol>
+                <details [open]="!phone">
+                  <summary [tabIndex]="phone ? 0 : -1">
+                    <h3>{{ recipe.title }}</h3>
+                  </summary>
+                  <p>{{ recipe.minutes }} minutes. {{ recipe.description }}</p>
+                  <ul>
+                    @for (item of recipe.uses; track $index) {
+                      <li>{{ item }}</li>
+                    }
+                    @for (item of recipe.missing; track $index) {
+                      <li class="red">{{ item }} (buy)</li>
+                    }
+                  </ul>
+                  <ol>
+                    @for (step of recipe.steps; track $index) {
+                      <li>{{ step }}</li>
+                    }
+                  </ol>
+                </details>
               </article>
             </div>
           }

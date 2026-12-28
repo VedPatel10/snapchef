@@ -250,6 +250,13 @@ main {
   letter-spacing: -0.05em;
   margin-bottom: 0.8rem;
 }
+.recipes summary {
+  display: block;
+  pointer-events: none;
+}
+.recipes summary::-webkit-details-marker {
+  display: none;
+}
 .recipes ul {
   margin: 1rem 0;
   padding: 0.7rem 0;
@@ -274,6 +281,29 @@ main {
   }
   .hero {
     padding: 2rem 1.4rem 2.8rem;
+  }
+  .recipes summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    min-height: 2.75rem;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .recipes summary::after {
+    content: '+';
+    font-size: 2rem;
+    line-height: 1;
+  }
+  .recipes [open] > summary {
+    margin-bottom: 0.8rem;
+  }
+  .recipes [open] > summary::after {
+    content: '-';
+  }
+  .recipes summary h3 {
+    margin: 0;
   }
   .samples {
     grid-template-columns: 1fr 1fr;
