@@ -1,0 +1,112 @@
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import request from 'supertest';
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { Kitchen } from '../src/ai/kitchen.ts';
+import { OpenAiChef } from '../src/ai/openai.ts';
+import { FakeChef, solidImage, testApp } from './helpers.ts';
+
+const recipe = { title: 'Omelette', description: 'Quick.', minutes: 10, uses: ['egg'], missing: [], steps: ['Cook.'] };
+
+describe('photo to recipes', () => {
+  it('finds ingredients once per photo, then suggests recipes', async () => {
+    const chef = new FakeChef();
+    const { app } = testApp({}, chef);
+    const { body } = await request(app).post('/api/photos').attach('photo', await solidImage().jpeg().toBuffer(), 'a.jpg');
+
+    const first = await request(app).post(`/api/photos/${body.id}/ingredients`);
+    expect(first.body.ingredients).toEqual(['egg', 'spinach']);
+    await request(app).post(`/api/photos/${body.id}/ingredients`);
+    expect(chef.calls).toBe(1);
+
+    const res = await request(app).post('/api/recipes').send({ ingredients: first.body.ingredients });
+    expect(res.body.recipes[0].title).toBe('Omelette');
+  });
+
+  it('returns 404 for unknown and malformed photo ids', async () => {
+    const { app } = testApp();
+    expect((await request(app).post(`/api/photos/${'a'.repeat(64)}/ingredients`)).status).toBe(404);
+    expect((await request(app).post('/api/photos/..%2Fusage/ingredients')).status).toBe(404);
+  });
+
+  it.each([{}, { ingredients: [] }, { ingredients: ['x'.repeat(61)] }, { ingredients: 'egg' }])(
+    'rejects bad ingredient lists: %j',
+    async (body) => {
+      expect((await request(testApp().app).post('/api/recipes').send(body)).status).toBe(400);
+    },
+  );
+
+  it('does not publish cache or usage files', async () => {
+    const { app, storage } = testApp();
+    await storage.put('usage/x.json', Buffer.from('{}'), 'application/json');
+    expect((await request(app).get('/files/usage/x.json')).status).toBe(404);
+    expect((await request(app).get('/files/photos/..%2Fusage/x.json')).status).not.toBe(200);
+  });
+});
+
+describe('Kitchen', () => {
+  it('shares one AI call between identical requests made at the same time', async () => {
+    const chef = new FakeChef();
+    const { kitchen } = testApp({}, chef);
+    await Promise.all([kitchen!.suggestRecipes(['egg', 'rice']), kitchen!.suggestRecipes(['rice', 'egg', 'egg'])]);
+    expect(chef.calls).toBe(1);
+  });
+
+  it('enforces the daily limit under parallel requests, survives a restart, and resets the next day', async () => {
+    const chef = new FakeChef();
+    const { storage } = testApp();
+    let now = new Date('2026-12-27T12:00:00Z');
+    const open = () => new Kitchen({ chef, storage, dailyLimit: 2, now: () => now });
+
+    const kitchen = open();
+    const results = await Promise.allSettled(['a', 'b', 'c', 'd'].map((i) => kitchen.suggestRecipes([i])));
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(2);
+    await expect(open().suggestRecipes(['e'])).rejects.toMatchObject({ code: 'daily_limit' });
+
+    now = new Date('2026-12-28T00:00:01Z');
+    await expect(open().suggestRecipes(['e'])).resolves.toBeDefined();
+    expect(chef.calls).toBe(3);
+  });
+});
+
+describe('OpenAiChef', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  async function chefWith(reply: { status?: number; content?: string }) {
+    const requests: any[] = [];
+    const server = createServer(async (req, res) => {
+      let body = '';
+      for await (const chunk of req) body += chunk;
+      requests.push(JSON.parse(body));
+      res.writeHead(reply.status ?? 200, { 'content-type': 'application/json', 'retry-after-ms': '1' });
+      res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: reply.content } }] }));
+    });
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+    onTestFinished(() => void server.close());
+    const { port } = server.address() as AddressInfo;
+    return { chef: new OpenAiChef({ apiKey: 'test', model: 'm', baseURL: `http://127.0.0.1:${port}` }), requests };
+  }
+
+  it('sends the photo with a JSON schema and cleans up the names', async () => {
+    const { chef, requests } = await chefWith({ content: '{"ingredients":[" Egg ","egg","Spinach"]}' });
+    expect(await chef.findIngredients(await solidImage().jpeg().toBuffer())).toEqual(['egg', 'spinach']);
+    expect(requests[0].messages[1].content[0].image_url.url).toMatch(/^data:image\/jpeg;base64,/);
+    expect(requests[0].response_format.json_schema.schema.properties.ingredients.type).toBe('array');
+  });
+
+  it('returns validated recipes', async () => {
+    const { chef } = await chefWith({ content: JSON.stringify({ recipes: [recipe] }) });
+    expect(await chef.suggestRecipes(['egg'])).toEqual([recipe]);
+  });
+
+  it.each([
+    ['not JSON', { content: 'Sure! Here you go' }, 'ai_bad_reply'],
+    ['the wrong shape', { content: '{"recipes":[{"title":"x"}]}' }, 'ai_bad_reply'],
+    ['a rate limit', { status: 429 }, 'ai_busy'],
+    ['a server error', { status: 500 }, 'ai_unavailable'],
+  ])('turns %s into a clear error', async (_name, reply, code) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { chef } = await chefWith(reply);
+    await expect(chef.suggestRecipes(['egg'])).rejects.toMatchObject({ code });
+  });
+});

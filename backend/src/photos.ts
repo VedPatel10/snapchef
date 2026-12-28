@@ -1,18 +1,14 @@
-import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import multer from 'multer';
+import type { Kitchen } from './ai/kitchen.ts';
 import { HttpError } from './errors.ts';
-import { processPhoto } from './images.ts';
+import type { Samples } from './demo/samples.ts';
+import { photoKeys, savePhoto } from './photo-store.ts';
 import type { Storage } from './storage/types.ts';
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 
-export const photoKeys = (id: string) => ({
-  full: `photos/${id}/full.jpg`,
-  thumbnail: `photos/${id}/thumb.webp`,
-});
-
-export function photosRouter(storage: Storage): Router {
+export function photosRouter(storage: Storage, kitchen: Kitchen | null, samples: Samples): Router {
   const router = Router();
   const upload = multer({
     storage: multer.memoryStorage(),
@@ -39,22 +35,27 @@ export function photosRouter(storage: Storage): Router {
         throw new HttpError(400, 'missing_photo', 'Send one photo in a form field named "photo".');
       }
 
-      // The id is a hash of the contents, so the same photo is stored and analysed only once.
-      const id = createHash('sha256').update(req.file.buffer).digest('hex');
+      const { id, created } = await savePhoto(storage, req.file.buffer);
       const keys = photoKeys(id);
-
-      // The full photo is written last, so finding it means both files are in place.
-      const alreadyStored = await storage.exists(keys.full);
-      if (!alreadyStored) {
-        const photo = await processPhoto(req.file.buffer);
-        await storage.put(keys.thumbnail, photo.thumbnail, 'image/webp');
-        await storage.put(keys.full, photo.full, 'image/jpeg');
-      }
-
       const [imageUrl, thumbnailUrl] = await Promise.all([storage.url(keys.full), storage.url(keys.thumbnail)]);
-      res.status(alreadyStored ? 200 : 201).json({ id, imageUrl, thumbnailUrl });
+      res.status(created ? 201 : 200).json({ id, imageUrl, thumbnailUrl });
     },
   );
+
+  router.post('/:id/ingredients', async (req, res) => {
+    const { id } = req.params;
+    const sample = samples.get(id);
+    if (sample) {
+      res.json({ ingredients: sample.ingredients, source: 'saved' });
+      return;
+    }
+    if (!kitchen) {
+      throw new HttpError(503, 'demo_only', 'This demo only reads the sample photos. You can also type ingredients in.');
+    }
+    const photo = /^[a-f0-9]{64}$/.test(id) ? await storage.get(photoKeys(id).full) : null;
+    if (!photo) throw new HttpError(404, 'photo_not_found', 'That photo was not found. Upload it again.');
+    res.json({ ingredients: await kitchen.findIngredients(id, photo), source: 'ai' });
+  });
 
   return router;
 }

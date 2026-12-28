@@ -1,10 +1,12 @@
 import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3';
 import request from 'supertest';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { Kitchen } from '../../src/ai/kitchen.ts';
 import { createApp } from '../../src/app.ts';
 import { loadConfig } from '../../src/config.ts';
+import { Samples } from '../../src/demo/samples.ts';
 import { S3Storage } from '../../src/storage/s3.ts';
-import { solidImage } from '../helpers.ts';
+import { FakeChef, solidImage } from '../helpers.ts';
 
 const endpoint = process.env['S3_TEST_ENDPOINT'] ?? 'http://127.0.0.1:5555';
 const bucket = `snapchef-test-${Date.now()}`;
@@ -31,7 +33,8 @@ describe('S3Storage', () => {
   });
 
   it('serves an uploaded photo through an expiring link', async () => {
-    const app = createApp({ config: loadConfig({}), storage });
+    const kitchen = new Kitchen({ chef: new FakeChef(), storage, dailyLimit: 1 });
+    const app = createApp({ config: loadConfig({}), storage, kitchen, samples: new Samples([]) });
     const res = await request(app).post('/api/photos').attach('photo', await solidImage().jpeg().toBuffer(), 'a.jpg');
     expect(res.status).toBe(201);
     expect(new URL(res.body.thumbnailUrl).searchParams.get('X-Amz-Expires')).toBe('3600');

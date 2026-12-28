@@ -9,6 +9,11 @@ const schema = z.object({
   S3_BUCKET: z.string().min(1).optional(),
   S3_REGION: z.string().default('us-east-1'),
   S3_ENDPOINT: z.url().optional(),
+  // Works with OpenAI, or any service that accepts OpenAI-style requests when AI_BASE_URL is set.
+  AI_API_KEY: z.string().min(1).optional(),
+  AI_MODEL: z.string().min(1).optional(),
+  AI_BASE_URL: z.url().optional(),
+  AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(50),
   CORS_ORIGIN: z.string().default('http://localhost:4200'),
   // Number of reverse proxies in front of the app. Rate limiting needs the real client IP.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),

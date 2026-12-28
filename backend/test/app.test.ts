@@ -7,7 +7,7 @@ describe('app', () => {
   it('reports health', async () => {
     const res = await request(testApp().app).get('/api/health');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok' });
+    expect(res.body).toEqual({ status: 'ok', mode: 'live' });
   });
 
   it('returns a JSON error for unknown routes', async () => {
