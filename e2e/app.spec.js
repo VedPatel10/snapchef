@@ -10,6 +10,12 @@ async function expectAccessible(page) {
 }
 
 test('uploads a photo and gets AI recipes', async ({ page }) => {
+  // the real share menu belongs to the system
+  await page.addInitScript(() => {
+    navigator.share = async (data) => {
+      window.shared = data
+    }
+  })
   await page.goto(LIVE)
   await page.getByLabel('Choose a photo').setInputFiles({
     // not a bundled sample, those skip the AI
@@ -24,6 +30,16 @@ test('uploads a photo and gets AI recipes', async ({ page }) => {
   await page.getByRole('button', { name: 'Find recipes' }).click()
   await expect(page.getByRole('heading', { name: 'Test kitchen eggs' })).toBeVisible()
   await expect(page.getByText('Written by AI')).toBeVisible()
+
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('button', { name: 'Copy Test kitchen eggs' }).click()
+  await expect(page.getByText('Copied')).toBeVisible()
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).toContain('Test kitchen eggs\n12 minutes\n\n- egg\n- tomato')
+  expect(copied).toContain('1. Cook until firm.')
+
+  await page.getByRole('button', { name: 'Share Test kitchen eggs' }).click()
+  expect(await page.evaluate(() => window.shared.text)).toBe(copied)
 })
 
 test('accepts a photo dropped anywhere, also over an open order', async ({ page }) => {

@@ -296,6 +296,28 @@ main {
 .recipes ol li {
   margin-bottom: 0.6rem;
 }
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin: 0.8rem 0 0 -0.7rem;
+}
+.tools button {
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.7rem;
+  border: 0;
+  background: none;
+}
+.tools button:hover {
+  background: #16181a1a;
+}
+.tools svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
 
 @media (max-width: 60rem) {
   main,

@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core'
+import { Recipe } from './api'
 import { PrintedPhoto } from './printed-photo'
 import { Session } from './session'
 import { Swing } from './swing'
@@ -18,6 +19,9 @@ export class App {
   protected readonly session = inject(Session)
   // phones start with only the recipe names
   protected readonly phone = window.matchMedia?.('(max-width: 40rem)').matches ?? false
+  protected readonly canCopy = !!navigator.clipboard
+  protected readonly canShare = !!navigator.share
+  protected readonly copied = signal<Recipe | null>(null)
   protected readonly dragging = signal(false)
   protected readonly started = computed(
     () => this.session.editing() || this.session.photo() !== null || this.session.busy() !== null,
@@ -25,6 +29,20 @@ export class App {
 
   constructor() {
     void this.session.connect()
+  }
+
+  protected async copy(recipe: Recipe): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(asText(recipe))
+      this.copied.set(recipe)
+    } catch {
+      this.session.error.set('Your browser blocked copying.')
+    }
+  }
+
+  protected share(recipe: Recipe): void {
+    // rejects when the share menu is closed, which is fine
+    navigator.share({ title: recipe.title, text: asText(recipe) }).catch(() => {})
   }
 
   protected pick(event: Event): void {
@@ -65,4 +83,10 @@ export class App {
     input.value = ''
     void this.session.cook()
   }
+}
+
+function asText({ title, minutes, uses, missing, steps }: Recipe): string {
+  const items = [...uses, ...missing].map((item) => `- ${item}`)
+  const numbered = steps.map((step, i) => `${i + 1}. ${step}`)
+  return [title, `${minutes} minutes`, '', ...items, '', ...numbered].join('\n')
 }

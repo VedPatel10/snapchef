@@ -169,6 +169,33 @@
                       <li>{{ step }}</li>
                     }
                   </ol>
+                  <div class="tools">
+                    @if (canCopy) {
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Copy ' + recipe.title"
+                        title="Copy"
+                        (click)="copy(recipe)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M8 8h12v13H8zM16 8V3H4v13h4" />
+                        </svg>
+                      </button>
+                    }
+                    @if (canShare) {
+                      <button
+                        type="button"
+                        [attr.aria-label]="'Share ' + recipe.title"
+                        title="Share"
+                        (click)="share(recipe)"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                          <path d="M12 15V3M7 8l5-5 5 5M8 11H4v10h16V11h-4" />
+                        </svg>
+                      </button>
+                    }
+                    <span role="status">{{ copied() === recipe ? 'Copied' : '' }}</span>
+                  </div>
                 </details>
               </article>
             </div>
