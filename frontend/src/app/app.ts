@@ -8,6 +8,11 @@ import { Swing } from './swing'
   imports: [PrintedPhoto, Swing],
   templateUrl: './app.html',
   styleUrl: './app.css',
+  host: {
+    '(document:dragover)': 'dragOver($event)',
+    '(document:dragleave)': 'dragLeave($event)',
+    '(document:drop)': 'drop($event)',
+  },
 })
 export class App {
   protected readonly session = inject(Session)
@@ -30,15 +35,23 @@ export class App {
   }
 
   protected drop(event: DragEvent): void {
-    event.preventDefault()
     this.dragging.set(false)
     const file = event.dataTransfer?.files[0]
-    if (file) void this.session.useFile(file)
+    if (!file) return
+    event.preventDefault()
+    void this.session.useFile(file)
   }
 
   protected dragOver(event: DragEvent): void {
+    // leave dragged text alone, it can go in the text box
+    if (!event.dataTransfer?.types.includes('Files')) return
     event.preventDefault()
     this.dragging.set(true)
+  }
+
+  protected dragLeave(event: DragEvent): void {
+    // null means the pointer left the window
+    if (!event.relatedTarget) this.dragging.set(false)
   }
 
   protected add(event: Event, input: HTMLInputElement): void {

@@ -23,6 +23,36 @@ test('uploads a photo and gets AI recipes', async ({ page }) => {
   await expect(page.getByText('Written by AI')).toBeVisible()
 })
 
+test('accepts a photo dropped anywhere, also over an open order', async ({ page }) => {
+  await page.goto(LIVE)
+  const png = (await page.screenshot()).toString('base64')
+  const drop = (selector, name, type) =>
+    page.locator(selector).evaluate(
+      (el, { png, name, type }) => {
+        const dataTransfer = new DataTransfer()
+        const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0))
+        dataTransfer.items.add(new File([bytes], name, { type }))
+        for (const event of ['dragover', 'drop']) {
+          el.dispatchEvent(new DragEvent(event, { bubbles: true, cancelable: true, dataTransfer }))
+        }
+      },
+      { png, name, type },
+    )
+  const tomato = page.getByRole('listitem').filter({ hasText: 'tomato' })
+
+  await drop('header', 'fridge.png', 'image/png')
+  await expect(tomato).toBeVisible()
+
+  // a wrong file does not throw away the order
+  await drop('main', 'notes.pdf', 'application/pdf')
+  await expect(page.getByRole('alert')).toContainText('Choose a JPEG')
+  await expect(tomato).toBeVisible()
+
+  await page.getByRole('button', { name: 'Cross out tomato' }).click()
+  await drop('main', 'fridge.png', 'image/png')
+  await expect(page.getByRole('button', { name: 'Cross out tomato', pressed: false })).toBeVisible()
+})
+
 test('demo mode works from sample to steps', async ({ page }) => {
   await page.goto(DEMO)
   await expect(page.getByText('Demo: sample photos')).toBeVisible()

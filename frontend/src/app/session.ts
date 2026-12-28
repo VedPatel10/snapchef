@@ -55,9 +55,9 @@ export class Session {
   }
 
   async useFile(file: File): Promise<void> {
-    this.reset()
     if (!TYPES.includes(file.type)) return this.error.set('Choose a JPEG, PNG or WebP photo.')
     if (file.size > MAX_BYTES) return this.error.set('Photos can be up to 10 MB.')
+    this.reset()
 
     const photo = await this.#step('uploading', () => this.#api.upload(file))
     if (photo) await this.#read(photo)

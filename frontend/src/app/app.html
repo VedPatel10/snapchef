@@ -16,17 +16,10 @@
   }
 </header>
 
-<main [class.home]="!started()">
+<main [class.home]="!started()" [class.over]="dragging()">
   @if (!started()) {
     <section class="slot">
-      <div
-        class="ticket hero"
-        appSwing
-        [class.over]="dragging()"
-        (dragover)="dragOver($event)"
-        (dragleave)="dragging.set(false)"
-        (drop)="drop($event)"
-      >
+      <div class="ticket hero" appSwing>
         <h1>What can you <em>cook</em> with that?</h1>
         <p>
           Take a photo of the food you have. Get an order ticket back. Cross out what's wrong, then
@@ -39,6 +32,7 @@
           <input type="file" accept="image/jpeg,image/png,image/webp" (change)="pick($event)" />
           Choose a photo
         </label>
+        <p class="hint">or drop one anywhere on this page</p>
         <button class="link" type="button" (click)="session.typeInstead()">
           Type ingredients instead
         </button>
