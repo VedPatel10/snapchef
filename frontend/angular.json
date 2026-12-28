@@ -25,10 +25,7 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "@fontsource-variable/bricolage-grotesque/index.css",
-              "src/styles.css"
-            ]
+            "styles": ["@fontsource-variable/bricolage-grotesque/index.css", "src/styles.css"]
           },
           "configurations": {
             "production": {

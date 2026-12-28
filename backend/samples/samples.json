@@ -1,6 +1,18 @@
 [
-  { "file": "breakfast.jpg", "name": "Breakfast bits", "ingredients": ["egg", "tomato", "avocado", "asparagus", "spring onion", "ham", "black pepper"] },
-  { "file": "mushrooms.jpg", "name": "Mushrooms and garlic", "ingredients": ["mushroom", "garlic", "red onion", "chives"] },
+  {
+    "file": "breakfast.jpg",
+    "name": "Breakfast bits",
+    "ingredients": ["egg", "tomato", "avocado", "asparagus", "spring onion", "ham", "black pepper"]
+  },
+  {
+    "file": "mushrooms.jpg",
+    "name": "Mushrooms and garlic",
+    "ingredients": ["mushroom", "garlic", "red onion", "chives"]
+  },
   { "file": "salmon.jpg", "name": "Salmon night", "ingredients": ["salmon", "red onion", "salt"] },
-  { "file": "vegetables.jpg", "name": "Market vegetables", "ingredients": ["carrot", "savoy cabbage", "celery", "fennel"] }
+  {
+    "file": "vegetables.jpg",
+    "name": "Market vegetables",
+    "ingredients": ["carrot", "savoy cabbage", "celery", "fennel"]
+  }
 ]

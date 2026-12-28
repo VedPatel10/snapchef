@@ -1,89 +1,102 @@
-import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { App } from './app';
-import { Session } from './session';
+import { provideHttpClient } from '@angular/common/http'
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing'
+import { ComponentFixture, TestBed } from '@angular/core/testing'
+import { App } from './app'
+import { Session } from './session'
 
-const photo = { id: 'p1', imageUrl: '/full.jpg', thumbnailUrl: '/thumb.webp' };
-const sample = { ...photo, id: 's1', name: 'Eggs' };
-const recipe = { title: 'Omelette', description: 'Quick.', minutes: 10, uses: ['egg'], missing: ['chives'], steps: ['Cook.'] };
-const jpeg = () => new File(['x'], 'a.jpg', { type: 'image/jpeg' });
+const photo = { id: 'p1', imageUrl: '/full.jpg', thumbnailUrl: '/thumb.webp' }
+const sample = { ...photo, id: 's1', name: 'Eggs' }
+const recipe = {
+  title: 'Omelette',
+  description: 'Quick.',
+  minutes: 10,
+  uses: ['egg'],
+  missing: ['chives'],
+  steps: ['Cook.'],
+}
+const jpeg = () => new File(['x'], 'a.jpg', { type: 'image/jpeg' })
 
 describe('App', () => {
-  let http: HttpTestingController;
-  let fixture: ComponentFixture<App>;
-  let session: Session;
-  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
+  let http: HttpTestingController
+  let fixture: ComponentFixture<App>
+  let session: Session
+  const text = () => (fixture.nativeElement as HTMLElement).textContent ?? ''
 
   async function reply(url: string, body: object, status = 200) {
-    http.expectOne(url).flush(body, { status, statusText: status === 200 ? 'OK' : 'Error' });
-    await new Promise((done) => setTimeout(done));
-    await fixture.whenStable();
+    http.expectOne(url).flush(body, { status, statusText: status === 200 ? 'OK' : 'Error' })
+    await new Promise((done) => setTimeout(done))
+    await fixture.whenStable()
   }
 
   async function click(label: string) {
-    const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
-    const button = buttons.find((b) => b.textContent.trim() === label || b.ariaLabel === label);
-    if (!button) throw new Error(`No button called "${label}"`);
-    button.click();
-    await fixture.whenStable();
+    const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')]
+    const button = buttons.find((b) => b.textContent.trim() === label || b.ariaLabel === label)
+    if (!button) throw new Error(`No button called "${label}"`)
+    button.click()
+    await fixture.whenStable()
   }
 
   beforeEach(async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
-    http = TestBed.inject(HttpTestingController);
-    session = TestBed.inject(Session);
-    fixture = TestBed.createComponent(App);
-    http.expectOne('/api/health').flush({ mode: 'demo' });
-    await reply('/api/samples', { samples: [sample] });
-  });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] })
+    http = TestBed.inject(HttpTestingController)
+    session = TestBed.inject(Session)
+    fixture = TestBed.createComponent(App)
+    http.expectOne('/api/health').flush({ mode: 'demo' })
+    await reply('/api/samples', { samples: [sample] })
+  })
 
-  afterEach(() => http.verify());
+  afterEach(() => http.verify())
 
   it('goes from a sample photo to recipes', async () => {
-    expect(text()).toContain('Demo');
-    await click('Eggs');
-    await reply('/api/photos/s1/ingredients', { ingredients: ['egg', 'ham'], source: 'saved' });
-    await click('Remove ham');
-    await click('Find recipes');
-    const request = http.expectOne('/api/recipes');
-    expect(request.request.body).toEqual({ ingredients: ['egg'] });
-    request.flush({ recipes: [recipe], source: 'saved' });
-    await new Promise((done) => setTimeout(done));
-    await fixture.whenStable();
-    expect(text()).toContain('Omelette');
-    expect(text()).toContain('chives');
-    expect(text()).toContain('not from AI');
+    expect(text()).toContain('Demo')
+    await click('Eggs')
+    await reply('/api/photos/s1/ingredients', { ingredients: ['egg', 'ham'], source: 'saved' })
+    await click('Remove ham')
+    await click('Find recipes')
+    const request = http.expectOne('/api/recipes')
+    expect(request.request.body).toEqual({ ingredients: ['egg'] })
+    request.flush({ recipes: [recipe], source: 'saved' })
+    await new Promise((done) => setTimeout(done))
+    await fixture.whenStable()
+    expect(text()).toContain('Omelette')
+    expect(text()).toContain('chives')
+    expect(text()).toContain('not from AI')
 
-    session.add('Rice, egg');
-    await fixture.whenStable();
-    expect(session.ingredients()).toEqual(['egg', 'rice']);
-    expect(text()).toContain('Update recipes');
-  });
+    session.add('Rice, egg')
+    await fixture.whenStable()
+    expect(session.ingredients()).toEqual(['egg', 'rice'])
+    expect(text()).toContain('Update recipes')
+  })
 
   it('shows the server message and allows typing when a photo cannot be read', async () => {
-    void session.useFile(jpeg());
-    await reply('/api/photos', photo);
-    await reply('/api/photos/p1/ingredients', { error: { code: 'demo_only', message: 'Only samples here.' } }, 503);
-    expect(text()).toContain('Only samples here.');
-    expect(text()).toContain("Add anything that's missing");
-  });
+    void session.useFile(jpeg())
+    await reply('/api/photos', photo)
+    await reply(
+      '/api/photos/p1/ingredients',
+      { error: { code: 'demo_only', message: 'Only samples here.' } },
+      503,
+    )
+    expect(text()).toContain('Only samples here.')
+    expect(text()).toContain("Add anything that's missing")
+  })
 
   it('ignores a late reply after starting over', async () => {
-    void session.useFile(jpeg());
-    const upload = http.expectOne('/api/photos');
-    await fixture.whenStable();
-    await click('Start over');
-    upload.flush(photo);
-    await new Promise((done) => setTimeout(done));
-    expect(session.photo()).toBeNull();
-    expect(text()).toContain('What can you cook with that?');
-  });
+    void session.useFile(jpeg())
+    const upload = http.expectOne('/api/photos')
+    await fixture.whenStable()
+    await click('Start over')
+    upload.flush(photo)
+    await new Promise((done) => setTimeout(done))
+    expect(session.photo()).toBeNull()
+    expect(text()).toContain('What can you cook with that?')
+  })
 
   it('rejects unsupported and oversized files before uploading', async () => {
-    await session.useFile(new File(['x'], 'a.pdf', { type: 'application/pdf' }));
-    expect(session.error()).toContain('JPEG');
-    await session.useFile(new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'a.jpg', { type: 'image/jpeg' }));
-    expect(session.error()).toContain('10 MB');
-  });
-});
+    await session.useFile(new File(['x'], 'a.pdf', { type: 'application/pdf' }))
+    expect(session.error()).toContain('JPEG')
+    await session.useFile(
+      new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'a.jpg', { type: 'image/jpeg' }),
+    )
+    expect(session.error()).toContain('10 MB')
+  })
+})

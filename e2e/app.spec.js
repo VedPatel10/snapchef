@@ -1,51 +1,51 @@
-import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from '@playwright/test'
 
-const DEMO = 'http://localhost:3101';
-const LIVE = 'http://localhost:3102';
+const DEMO = 'http://localhost:3101'
+const LIVE = 'http://localhost:3102'
 
 async function expectAccessible(page) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([]);
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)).toEqual([])
 }
 
 test('uploads a photo and gets AI recipes', async ({ page }) => {
-  await page.goto(LIVE);
+  await page.goto(LIVE)
   await page.getByLabel('Choose a photo').setInputFiles({
-    // A new image each time. The bundled samples would skip the AI.
+    // not a bundled sample, those skip the AI
     name: 'fridge.png',
     mimeType: 'image/png',
     buffer: await page.screenshot(),
-  });
-  await expect(page.getByRole('listitem').filter({ hasText: 'tomato' })).toBeVisible();
-  await page.getByRole('button', { name: 'Find recipes' }).click();
-  await expect(page.getByRole('heading', { name: 'Test kitchen eggs' })).toBeVisible();
-  await expect(page.getByText('Written by AI')).toBeVisible();
-});
+  })
+  await expect(page.getByRole('listitem').filter({ hasText: 'tomato' })).toBeVisible()
+  await page.getByRole('button', { name: 'Find recipes' }).click()
+  await expect(page.getByRole('heading', { name: 'Test kitchen eggs' })).toBeVisible()
+  await expect(page.getByText('Written by AI')).toBeVisible()
+})
 
 test('demo mode works from sample to steps', async ({ page }) => {
-  await page.goto(DEMO);
-  await expect(page.getByText('Demo: sample photos')).toBeVisible();
-  await expectAccessible(page);
-  await page.getByRole('button', { name: 'Breakfast bits' }).click();
-  await page.getByRole('button', { name: 'Remove ham' }).click();
-  await page.getByLabel("Add anything that's missing").fill('bread, spinach');
-  await page.getByRole('button', { name: 'Add', exact: true }).click();
-  await page.getByRole('button', { name: 'Find recipes' }).click();
-  await expect(page.getByRole('heading', { name: 'Avocado egg toast' })).toBeVisible();
-  await page.getByText('Show the steps').first().click();
-  await expect(page.getByText('Boil the eggs for 10 minutes')).toBeVisible();
-  await expectAccessible(page);
-});
+  await page.goto(DEMO)
+  await expect(page.getByText('Demo: sample photos')).toBeVisible()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'Breakfast bits' }).click()
+  await page.getByRole('button', { name: 'Remove ham' }).click()
+  await page.getByLabel("Add anything that's missing").fill('bread, spinach')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByRole('button', { name: 'Find recipes' }).click()
+  await expect(page.getByRole('heading', { name: 'Avocado egg toast' })).toBeVisible()
+  await page.getByText('Show the steps').first().click()
+  await expect(page.getByText('Boil the eggs for 10 minutes')).toBeVisible()
+  await expectAccessible(page)
+})
 
 test('fits a phone screen without sideways scrolling', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 740 });
-  await page.goto(DEMO);
-  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  await expect(page.getByRole('button', { name: 'Salmon night' })).toBeVisible();
-  expect(await overflow()).toBe(0);
-  await page.getByRole('button', { name: 'Salmon night' }).click();
-  await page.getByRole('button', { name: 'Find recipes' }).click();
-  await expect(page.getByRole('heading', { name: 'What you can make' })).toBeVisible();
-  expect(await overflow()).toBe(0);
-});
+  await page.setViewportSize({ width: 360, height: 740 })
+  await page.goto(DEMO)
+  const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
+  await expect(page.getByRole('button', { name: 'Salmon night' })).toBeVisible()
+  expect(await overflow()).toBe(0)
+  await page.getByRole('button', { name: 'Salmon night' }).click()
+  await page.getByRole('button', { name: 'Find recipes' }).click()
+  await expect(page.getByRole('heading', { name: 'What you can make' })).toBeVisible()
+  expect(await overflow()).toBe(0)
+})
