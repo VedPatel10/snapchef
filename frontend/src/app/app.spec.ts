@@ -51,7 +51,7 @@ describe('App', () => {
     expect(text()).toContain('Demo')
     await click('Eggs')
     await reply('/api/photos/s1/ingredients', { ingredients: ['egg', 'ham'], source: 'saved' })
-    await click('Remove ham')
+    await click('Cross out ham')
     await click('Find recipes')
     const request = http.expectOne('/api/recipes')
     expect(request.request.body).toEqual({ ingredients: ['egg'] })
@@ -64,7 +64,7 @@ describe('App', () => {
 
     session.add('Rice, egg')
     await fixture.whenStable()
-    expect(session.ingredients()).toEqual(['egg', 'rice'])
+    expect(session.inUse()).toEqual(['egg', 'rice'])
     expect(text()).toContain('Update recipes')
   })
 

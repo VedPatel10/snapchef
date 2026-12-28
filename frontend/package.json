@@ -14,7 +14,9 @@
     "@angular/compiler": "^22.3.0",
     "@angular/core": "^22.3.0",
     "@angular/platform-browser": "^22.3.0",
-    "@fontsource-variable/bricolage-grotesque": "^6.0.1",
+    "@fontsource-variable/doto": "^6.0.0",
+    "@fontsource/covered-by-your-grace": "^6.0.0",
+    "@fontsource/dotgothic16": "^6.0.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },

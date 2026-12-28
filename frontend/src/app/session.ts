@@ -18,6 +18,7 @@ export class Session {
   readonly samples = signal<Sample[]>([])
   readonly photo = signal<Photo | null>(null)
   readonly ingredients = signal<string[]>([])
+  readonly crossedOut = signal<string[]>([])
   readonly recipes = signal<Recipe[] | null>(null)
   readonly recipesSource = signal<Source>('ai')
   readonly busy = signal<Busy>(null)
@@ -25,8 +26,9 @@ export class Session {
   readonly editing = signal(false)
   readonly #cookedWith = signal('')
 
+  readonly inUse = computed(() => this.ingredients().filter((i) => !this.crossedOut().includes(i)))
   readonly stale = computed(
-    () => this.recipes() !== null && this.#cookedWith() !== this.ingredients().join(),
+    () => this.recipes() !== null && this.#cookedWith() !== this.inUse().join(),
   )
 
   async connect(): Promise<void> {
@@ -78,8 +80,10 @@ export class Session {
     this.error.set(null)
   }
 
-  remove(name: string): void {
-    this.ingredients.update((list) => list.filter((i) => i !== name))
+  toggle(name: string): void {
+    this.crossedOut.update((list) =>
+      list.includes(name) ? list.filter((i) => i !== name) : [...list, name],
+    )
   }
 
   typeInstead(): void {
@@ -88,7 +92,7 @@ export class Session {
   }
 
   async cook(): Promise<void> {
-    const ingredients = this.ingredients()
+    const ingredients = this.inUse()
     if (!ingredients.length || this.busy()) return
     const result = await this.#step('cooking', () => this.#api.recipes(ingredients))
     if (!result) return
@@ -101,6 +105,7 @@ export class Session {
     this.#run++
     this.photo.set(null)
     this.ingredients.set([])
+    this.crossedOut.set([])
     this.recipes.set(null)
     this.busy.set(null)
     this.error.set(null)

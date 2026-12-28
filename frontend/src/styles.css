@@ -1,12 +1,12 @@
 :root {
-  --page: #eef3ef;
-  --surface: #fff;
-  --ink: #17261f;
-  --muted: #566a60;
-  --leaf: #17402f;
-  --yolk: #f4b71e;
-  --line: #c9d6cd;
-  --error: #a5271b;
+  --steel: #b9bfc0;
+  --rail: #25282a;
+  --ink: #16181a;
+  --red: #a80f17;
+  --tape: #4d9be8;
+  --white: #fdfdfb;
+  --yellow: #ffe680;
+  --pink: #ffc4d2;
   color-scheme: light;
 }
 
@@ -18,26 +18,35 @@
 
 body {
   margin: 0;
-  background: var(--page);
+  min-height: 100vh;
+  background: var(--steel)
+    repeating-linear-gradient(
+      90deg,
+      #ffffff14 0 1px,
+      transparent 1px 3px,
+      #0000000a 3px 4px,
+      transparent 4px 7px
+    );
   color: var(--ink);
   font:
-    400 1.0625rem/1.5 'Bricolage Grotesque Variable',
-    system-ui,
-    sans-serif;
+    400 1.0625rem/1.5 DotGothic16,
+    monospace;
 }
 
 h1,
 h2,
 h3,
 p,
-ul {
+ul,
+ol {
   margin: 0;
 }
 h1,
 h2,
 h3 {
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: 'Doto Variable', monospace;
+  font-weight: 900;
+  line-height: 0.95;
   text-wrap: balance;
 }
 ul {
@@ -51,13 +60,16 @@ input {
 }
 button {
   cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: inherit;
 }
 img {
   display: block;
-  max-width: 100%;
 }
 :focus-visible {
-  outline: 3px solid var(--yolk);
-  outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--leaf);
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
 }

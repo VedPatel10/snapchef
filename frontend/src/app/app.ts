@@ -1,10 +1,11 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core'
-import { RecipeCard } from './recipe-card'
+import { Component, computed, inject, signal } from '@angular/core'
+import { PrintedPhoto } from './printed-photo'
 import { Session } from './session'
+import { Swing } from './swing'
 
 @Component({
   selector: 'app-root',
-  imports: [RecipeCard],
+  imports: [PrintedPhoto, Swing],
   templateUrl: './app.html',
   styleUrl: './app.css',
 })
@@ -14,7 +15,6 @@ export class App {
   protected readonly started = computed(
     () => this.session.editing() || this.session.photo() !== null || this.session.busy() !== null,
   )
-  private readonly addInput = viewChild<ElementRef<HTMLInputElement>>('addInput')
 
   constructor() {
     void this.session.connect()
@@ -43,10 +43,5 @@ export class App {
     event.preventDefault()
     this.session.add(input.value)
     input.value = ''
-  }
-
-  protected remove(name: string): void {
-    this.session.remove(name)
-    this.addInput()?.nativeElement.focus()
   }
 }

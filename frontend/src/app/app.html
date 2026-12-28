@@ -1,14 +1,14 @@
-<header class="bar">
-  <button class="brand" type="button" (click)="session.reset()">SnapChef</button>
+<header class="rail">
+  <button class="tape brand" type="button" (click)="session.reset()">SnapChef</button>
   @switch (session.server()) {
     @case ('demo') {
-      <span class="note">Demo: sample photos and saved recipes</span>
+      <span>Demo: sample photos and saved recipes</span>
     }
     @case ('waking') {
-      <span class="note" role="status">The free server is waking up. This can take a minute.</span>
+      <span role="status">The free server is waking up. This can take a minute.</span>
     }
     @case ('offline') {
-      <span class="note" role="alert"
+      <span role="alert"
         >Can't reach the server.
         <button class="link" type="button" (click)="session.connect()">Try again</button></span
       >
@@ -16,87 +16,87 @@
   }
 </header>
 
-<main>
+<main [class.home]="!started()">
   @if (!started()) {
-    <section class="intro">
-      <div>
-        <h1>What can you cook with that?</h1>
-        <p class="lead">
-          Take a photo of the food you have. SnapChef lists the ingredients and finds recipes that
-          use them.
-        </p>
-        <button class="link" type="button" (click)="session.typeInstead()">
-          Type ingredients instead
-        </button>
-      </div>
-      <label
-        class="drop"
+    <section class="slot">
+      <div
+        class="ticket hero"
+        appSwing
         [class.over]="dragging()"
         (dragover)="dragOver($event)"
         (dragleave)="dragging.set(false)"
         (drop)="drop($event)"
       >
-        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="pick($event)" />
-        <span class="button">Choose a photo</span>
-        <span class="hint">or drop one here. JPEG, PNG or WebP, up to 10 MB.</span>
-      </label>
+        <h1>What can you <em>cook</em> with that?</h1>
+        <p>
+          Take a photo of the food you have. Get an order ticket back. Cross out what's wrong, then
+          print recipes.
+        </p>
+        @if (session.error(); as error) {
+          <p class="red" role="alert">{{ error }}</p>
+        }
+        <label class="tape big">
+          <input type="file" accept="image/jpeg,image/png,image/webp" (change)="pick($event)" />
+          Choose a photo
+        </label>
+        <button class="link" type="button" (click)="session.typeInstead()">
+          Type ingredients instead
+        </button>
+      </div>
     </section>
-    @if (session.error(); as error) {
-      <p class="error" role="alert">{{ error }}</p>
-    }
-
     @if (session.samples().length) {
-      <section>
-        <h2>Or try one of these</h2>
-        <ul class="samples">
-          @for (sample of session.samples(); track sample.id) {
-            <li>
-              <button type="button" (click)="session.useSample(sample)">
-                <img [src]="sample.thumbnailUrl" alt="" width="480" height="320" />
-                {{ sample.name }}
-              </button>
-            </li>
-          }
-        </ul>
+      <section class="samples" aria-label="Sample photos">
+        @for (sample of session.samples(); track sample.id) {
+          <div class="slot">
+            <button class="ticket" type="button" appSwing (click)="session.useSample(sample)">
+              <app-printed-photo [src]="sample.thumbnailUrl" />
+              <span>{{ sample.name }}</span>
+            </button>
+          </div>
+        }
       </section>
     }
   } @else {
-    <section class="work" [class.no-photo]="!session.photo() && session.busy() !== 'uploading'">
-      @if (session.photo(); as photo) {
-        <img class="photo" [src]="photo.imageUrl" alt="Your ingredients" />
-      } @else if (session.busy() === 'uploading') {
-        <div class="photo empty"></div>
-      }
-      <div class="list">
-        <h1>Your ingredients</h1>
+    <section class="slot order">
+      <div class="ticket">
+        <h1>Your order</h1>
+        @if (session.photo(); as photo) {
+          <app-printed-photo class="photo" [src]="photo.imageUrl" alt="Your ingredients" />
+        }
         <p role="status" class="status">
           @switch (session.busy()) {
             @case ('uploading') {
-              Uploading your photo…
+              Uploading your photo...
             }
             @case ('reading') {
-              Looking for ingredients…
+              Looking for ingredients...
             }
           }
         </p>
         @if (session.error(); as error) {
-          <p class="error" role="alert">{{ error }}</p>
+          <p class="red" role="alert">{{ error }}</p>
         }
-
         @if (session.editing()) {
-          <ul class="chips">
+          @if (session.ingredients().length) {
+            <p class="red">Tap to cross out anything you don't have</p>
+          }
+          <ul class="lines">
             @for (name of session.ingredients(); track name) {
               <li>
-                {{ name
-                }}<button type="button" (click)="remove(name)" [attr.aria-label]="'Remove ' + name">
-                  ×
+                <button
+                  type="button"
+                  [attr.aria-pressed]="session.crossedOut().includes(name)"
+                  [attr.aria-label]="'Cross out ' + name"
+                  (click)="session.toggle(name)"
+                >
+                  <span>{{ name }}</span>
                 </button>
               </li>
             }
           </ul>
           <form (submit)="add($event, addInput)">
             <label for="add">Add anything that's missing</label>
-            <div class="row">
+            <div class="write">
               <input
                 #addInput
                 id="add"
@@ -105,18 +105,18 @@
                 autocomplete="off"
                 placeholder="rice, lemon"
               />
-              <button class="button quiet" type="submit">Add</button>
+              <button type="submit">Add</button>
             </div>
           </form>
           <button
-            class="button"
+            class="tape big"
             type="button"
-            [disabled]="!session.ingredients().length || session.busy() !== null"
+            [disabled]="!session.inUse().length || session.busy() !== null"
             (click)="session.cook()"
           >
             {{
               session.busy() === 'cooking'
-                ? 'Finding recipes…'
+                ? 'Printing...'
                 : session.stale()
                   ? 'Update recipes'
                   : 'Find recipes'
@@ -128,20 +128,38 @@
     </section>
 
     @if (session.recipes(); as recipes) {
-      <section aria-live="polite">
+      <section class="made" aria-live="polite">
         <h2>{{ recipes.length ? 'What you can make' : 'No matching recipes' }}</h2>
-        @if (!recipes.length) {
-          <p class="lead">
+        <p>
+          @if (!recipes.length) {
             None of the saved recipes use these ingredients. Add a few more and try again.
-          </p>
-        } @else if (session.recipesSource() === 'saved') {
-          <p class="lead">These come from SnapChef's saved recipes, not from AI.</p>
-        } @else {
-          <p class="lead">Written by AI. Check cooking times and allergens before you eat.</p>
-        }
+          } @else if (session.recipesSource() === 'saved') {
+            These come from SnapChef's saved recipes, not from AI.
+          } @else {
+            Written by AI. Check cooking times and allergens before you eat.
+          }
+        </p>
         <div class="recipes">
-          @for (recipe of recipes; track recipe.title) {
-            <app-recipe-card [recipe]="recipe" />
+          @for (recipe of recipes; track recipe) {
+            <div class="slot">
+              <article class="ticket" appSwing>
+                <h3>{{ recipe.title }}</h3>
+                <p>{{ recipe.minutes }} minutes. {{ recipe.description }}</p>
+                <ul>
+                  @for (item of recipe.uses; track $index) {
+                    <li>{{ item }}</li>
+                  }
+                  @for (item of recipe.missing; track $index) {
+                    <li class="red">{{ item }} (buy)</li>
+                  }
+                </ul>
+                <ol>
+                  @for (step of recipe.steps; track $index) {
+                    <li>{{ step }}</li>
+                  }
+                </ol>
+              </article>
+            </div>
           }
         </div>
       </section>

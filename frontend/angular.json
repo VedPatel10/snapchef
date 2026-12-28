@@ -25,7 +25,12 @@
                 "input": "public"
               }
             ],
-            "styles": ["@fontsource-variable/bricolage-grotesque/index.css", "src/styles.css"]
+            "styles": [
+              "@fontsource-variable/doto/index.css",
+              "@fontsource/dotgothic16/latin.css",
+              "@fontsource/covered-by-your-grace/latin.css",
+              "src/styles.css"
+            ]
           },
           "configurations": {
             "production": {
@@ -37,7 +42,7 @@
                 },
                 {
                   "type": "anyComponentStyle",
-                  "maximumWarning": "4kB",
+                  "maximumWarning": "6kB",
                   "maximumError": "8kB"
                 }
               ],
