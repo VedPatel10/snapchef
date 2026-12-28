@@ -61,5 +61,11 @@ export function checkRecipe(recipe: Recipe, have: string[]): Recipe {
     if ([...uses, ...missing].some((i) => covers(i, food))) continue
     add(have.find((h) => covers(h, food)) ?? food)
   }
-  return { ...recipe, uses, missing }
+  // the total can not be shorter than the steps
+  const inSteps = [...recipe.steps.join(' ').matchAll(/(\d+) min/g)].map(([, n]) => Number(n))
+  const minutes = Math.max(
+    recipe.minutes,
+    inSteps.reduce((sum, n) => sum + n, 0),
+  )
+  return { ...recipe, minutes, uses, missing }
 }

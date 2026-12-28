@@ -47,3 +47,10 @@ it('finds nothing wrong with the saved recipes', () => {
     expect([rest.title, checked.missing]).toEqual([rest.title, []])
   }
 })
+
+it('does not promise less time than the steps take', () => {
+  const steps = ['Fry for 4 minutes.', 'Bake for 10 minutes.']
+  const recipe = { title: 'T', description: '', uses: [], missing: [], steps }
+  expect(checkRecipe({ ...recipe, minutes: 1 }, []).minutes).toBe(14)
+  expect(checkRecipe({ ...recipe, minutes: 25 }, []).minutes).toBe(25)
+})
