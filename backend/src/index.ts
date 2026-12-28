@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import { Kitchen } from './ai/kitchen.ts'
 import { OpenAiChef } from './ai/openai.ts'
+import type { Chef } from './ai/types.ts'
 import { createApp } from './app.ts'
 import { loadConfig, type Config } from './config.ts'
 import { Samples } from './demo/samples.ts'
@@ -11,16 +12,33 @@ import type { Storage } from './storage/types.ts'
 const DAY_MS = 24 * 60 * 60 * 1000
 
 function createKitchen(config: Config, storage: Storage): Kitchen | null {
-  if (!config.AI_API_KEY) return null
-  if (!config.AI_MODEL) throw new Error('Set AI_MODEL as well as AI_API_KEY')
-  const chef = new OpenAiChef({
-    apiKey: config.AI_API_KEY,
-    model: config.AI_MODEL,
-    baseURL: config.AI_BASE_URL,
-    reasoning: config.AI_REASONING,
-  })
+  const chefs: Chef[] = []
+  if (config.CLOUDFLARE_API_TOKEN) {
+    if (!config.CLOUDFLARE_ACCOUNT_ID) {
+      throw new Error('Set CLOUDFLARE_ACCOUNT_ID as well as CLOUDFLARE_API_TOKEN')
+    }
+    chefs.push(
+      new OpenAiChef({
+        apiKey: config.CLOUDFLARE_API_TOKEN,
+        model: '@cf/google/gemma-4-26b-a4b-it',
+        baseURL: `https://api.cloudflare.com/client/v4/accounts/${config.CLOUDFLARE_ACCOUNT_ID}/ai/v1`,
+      }),
+    )
+  }
+  if (config.AI_API_KEY) {
+    if (!config.AI_MODEL) throw new Error('Set AI_MODEL as well as AI_API_KEY')
+    chefs.push(
+      new OpenAiChef({
+        apiKey: config.AI_API_KEY,
+        model: config.AI_MODEL,
+        baseURL: config.AI_BASE_URL,
+        reasoning: config.AI_REASONING,
+      }),
+    )
+  }
+  if (!chefs.length) return null
   return new Kitchen({
-    chef,
+    chefs,
     storage,
     dailyLimit: config.AI_DAILY_LIMIT,
     visitorLimit: config.AI_VISITOR_LIMIT,

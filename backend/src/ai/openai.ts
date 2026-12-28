@@ -8,6 +8,8 @@ import { ingredientsSchema, recipesSchema, type Chef, type Recipe } from './type
 
 const PROMPT_VERSION = 3
 const ANALYSIS_SIZE = 1024
+// recipes are longer, so they get more time
+const TIMEOUT_MS = { ingredients: 30_000, recipes: 45_000 }
 
 const FIND_PROMPT =
   'List the food ingredients you can clearly see in this photo. Use short, common, singular names such as "egg" ' +
@@ -36,7 +38,7 @@ export class OpenAiChef implements Chef {
   readonly #reasoning: OpenAiOptions['reasoning']
 
   constructor({ apiKey, model, baseURL, reasoning }: OpenAiOptions) {
-    this.#client = new OpenAI({ apiKey, baseURL, timeout: 90_000, maxRetries: 0 })
+    this.#client = new OpenAI({ apiKey, baseURL, maxRetries: 0 })
     this.#model = model
     this.#reasoning = reasoning
     this.id = `${model}-${reasoning ?? 'default'}-v${PROMPT_VERSION}`
@@ -77,28 +79,31 @@ export class OpenAiChef implements Chef {
   }
 
   async #ask<T extends z.ZodType>(
-    name: string,
+    name: keyof typeof TIMEOUT_MS,
     schema: T,
     system: string,
     content: string | OpenAI.ChatCompletionContentPart[],
   ): Promise<z.infer<T>> {
     let text: string | null | undefined
     try {
-      const completion = await this.#client.chat.completions.create({
-        model: this.#model,
-        reasoning_effort: this.#reasoning,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content },
-        ],
-        response_format: {
-          type: 'json_schema',
-          json_schema: { name, schema: z.toJSONSchema(schema, { io: 'input' }) },
+      const completion = await this.#client.chat.completions.create(
+        {
+          model: this.#model,
+          reasoning_effort: this.#reasoning,
+          messages: [
+            { role: 'system', content: system },
+            { role: 'user', content },
+          ],
+          response_format: {
+            type: 'json_schema',
+            json_schema: { name, schema: z.toJSONSchema(schema, { io: 'input' }) },
+          },
         },
-      })
+        { timeout: TIMEOUT_MS[name] },
+      )
       text = completion.choices[0]?.message.content
     } catch (err) {
-      console.error('AI request failed:', err instanceof Error ? err.message : err)
+      console.error(`${this.#model} failed:`, err instanceof Error ? err.message : err)
       if (err instanceof OpenAI.RateLimitError) {
         throw new HttpError(
           503,
@@ -117,7 +122,7 @@ export class OpenAiChef implements Chef {
     try {
       return schema.parse(JSON.parse(text ?? ''))
     } catch {
-      console.error('AI reply did not match the expected format')
+      console.error(`${this.#model} sent a reply in the wrong format`)
       throw new HttpError(
         502,
         'ai_bad_reply',

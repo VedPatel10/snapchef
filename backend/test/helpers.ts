@@ -22,7 +22,7 @@ export function testApp(
   const kitchen =
     chef &&
     new Kitchen({
-      chef,
+      chefs: [chef],
       storage,
       dailyLimit: config.AI_DAILY_LIMIT,
       visitorLimit: config.AI_VISITOR_LIMIT,
@@ -31,7 +31,7 @@ export function testApp(
 }
 
 export class FakeChef implements Chef {
-  readonly id = 'fake'
+  readonly id: string = 'fake'
   calls = 0
 
   async findIngredients() {

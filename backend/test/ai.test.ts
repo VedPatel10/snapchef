@@ -4,6 +4,8 @@ import request from 'supertest'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Kitchen } from '../src/ai/kitchen.ts'
 import { OpenAiChef } from '../src/ai/openai.ts'
+import type { Chef } from '../src/ai/types.ts'
+import { HttpError } from '../src/errors.ts'
 import { FakeChef, solidImage, testApp } from './helpers.ts'
 
 const recipe = {
@@ -71,7 +73,7 @@ describe('Kitchen', () => {
     const { storage } = testApp()
     let now = new Date('2026-12-27T12:00:00Z')
     const open = () =>
-      new Kitchen({ chef, storage, dailyLimit: 2, visitorLimit: 9, now: () => now })
+      new Kitchen({ chefs: [chef], storage, dailyLimit: 2, visitorLimit: 9, now: () => now })
 
     const kitchen = open()
     const results = await Promise.allSettled(
@@ -83,6 +85,44 @@ describe('Kitchen', () => {
     now = new Date('2026-12-28T00:00:01Z')
     await expect(open().suggestRecipes(['e'], 'a')).resolves.toBeDefined()
     expect(chef.calls).toBe(3)
+  })
+})
+
+describe('backup AI', () => {
+  class OtherChef extends FakeChef {
+    override readonly id: string = 'other'
+  }
+  class BrokenChef extends FakeChef {
+    override readonly id = 'broken'
+    override async suggestRecipes(): Promise<never> {
+      this.calls++
+      throw new HttpError(503, 'ai_busy', 'Busy.')
+    }
+  }
+  const open = (chefs: Chef[], dailyLimit = 9) =>
+    new Kitchen({ chefs, storage: testApp().storage, dailyLimit, visitorLimit: 1 })
+
+  it('uses the next AI when one fails, as one try, and remembers the answer', async () => {
+    const [broken, other] = [new BrokenChef(), new OtherChef()]
+    const kitchen = open([broken, other])
+    await kitchen.suggestRecipes(['egg'], 'a')
+    await kitchen.suggestRecipes(['egg'], 'a')
+    expect([broken.calls, other.calls]).toEqual([1, 1])
+  })
+
+  it('leaves the backup alone while the first AI works, until its daily limit', async () => {
+    const [first, other] = [new FakeChef(), new OtherChef()]
+    const kitchen = open([first, other], 1)
+    await kitchen.suggestRecipes(['egg'], 'a')
+    expect([first.calls, other.calls]).toEqual([1, 0])
+    await kitchen.suggestRecipes(['rice'], 'b')
+    expect([first.calls, other.calls]).toEqual([1, 1])
+  })
+
+  it('reports the problem when every AI fails', async () => {
+    await expect(open([new BrokenChef()]).suggestRecipes(['egg'], 'a')).rejects.toMatchObject({
+      code: 'ai_busy',
+    })
   })
 })
 
