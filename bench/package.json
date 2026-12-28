@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "api": "node api.js",
-    "images": "node images.js"
+    "images": "node images.js",
+    "memory": "node memory.js"
   },
   "dependencies": {
     "@playwright/test": "^1.66.1",

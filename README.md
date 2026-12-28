@@ -75,7 +75,7 @@ flowchart LR
 
 Measured on an Apple M4 laptop. Raw results are in [`bench/results`](bench/results), and the scripts are in [`bench`](bench).
 
-- **Photo upload:** 9.5 uploads per second with 4 clients, using a 3.1 MB, 12-megapixel test image. Each one is checked, re-encoded and thumbnailed. Median time was 420 ms. Photos are processed one at a time to keep memory low on a small server.
+- **Photo upload:** 8.6 uploads per second with 4 clients, using a 3.1 MB, 12-megapixel test image. Each one is checked, re-encoded and thumbnailed. Median time was 466 ms. Photos are processed one at a time to keep memory low on a small server.
 - **Thumbnails:** three photos of 2.2 to 4.1 MB took 1.9 to 3.4 seconds to load in Chrome on a simulated 10 Mbps connection. Their thumbnails took about 0.1 seconds.
 
 These use local storage and do not include AI response time.

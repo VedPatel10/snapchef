@@ -21,6 +21,8 @@ jobs:
       - name: Backend checks
         working-directory: backend
         run: npm run typecheck && npm test && npm run build
+      - name: Memory test
+        run: MALLOC_ARENA_MAX=2 node bench/memory.js
       - name: S3 tests against a local fake server
         working-directory: backend
         run: |

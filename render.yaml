@@ -1,0 +1,56 @@
+# free plan only, https://render.com/docs/blueprint-spec
+services:
+  # the page, always on
+  - type: web
+    name: snapchef-kitchen
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist/snapchef/browser
+    autoDeployTrigger: checksPass
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://snapchef-kitchen-api.onrender.com/api/*
+
+  # the API, sleeps after 15 quiet minutes
+  - type: web
+    name: snapchef-kitchen-api
+    runtime: node
+    plan: free
+    # next to the S3 bucket
+    region: ohio
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node dist/index.js
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      # Linux keeps less unused memory this way
+      - key: MALLOC_ARENA_MAX
+        value: '2'
+      - key: S3_BUCKET
+        value: snapchef-photos
+      - key: S3_REGION
+        value: us-east-2
+      - key: AI_BASE_URL
+        value: https://openrouter.ai/api/v1
+      - key: AI_MODEL
+        value: particle-ai/particle-1:free
+      - key: AI_DAILY_LIMIT
+        value: '45'
+      # Render asks for these, they are never in the repo
+      - key: CLOUDFLARE_ACCOUNT_ID
+        sync: false
+      - key: CLOUDFLARE_API_TOKEN
+        sync: false
+      - key: AI_API_KEY
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false

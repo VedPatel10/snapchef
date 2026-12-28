@@ -3,24 +3,24 @@
   "machine": "Apple M4, 10 cores",
   "node": "v24.24.0",
   "savedRecipes": {
-    "requestsPerSecond": 10156.8,
+    "requestsPerSecond": 5439.8,
     "latencyMs": {
-      "p50": 1,
-      "p97_5": 2,
-      "p99": 2
+      "p50": 3,
+      "p97_5": 4,
+      "p99": 7
     },
-    "completed": 101565,
+    "completed": 59832,
     "failed": 0
   },
   "photoUploads": {
     "photoMegabytes": 3.1,
-    "requestsPerSecond": 9.5,
+    "requestsPerSecond": 8.6,
     "latencyMs": {
-      "p50": 420,
-      "p97_5": 429,
-      "p99": 438
+      "p50": 466,
+      "p97_5": 472,
+      "p99": 474
     },
-    "completed": 189,
+    "completed": 171,
     "failed": 0
   }
 }
