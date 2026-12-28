@@ -6,7 +6,7 @@ import { useFirst } from '../shelf-life.ts'
 import { checkRecipe } from './check.ts'
 import { ingredientsSchema, recipesSchema, type Chef, type Recipe } from './types.ts'
 
-const PROMPT_VERSION = 5
+const PROMPT_VERSION = 6
 const ANALYSIS_SIZE = 1024
 
 const FIND_PROMPT =
@@ -24,6 +24,9 @@ const RECIPE_PROMPT =
   'Every step is one plain English sentence telling the cook what to do. ' +
   'Assume the cook has oil, salt, pepper and water. "missing" is for other food to buy, never equipment. ' +
   'If a recipe has meat, fish or eggs, say in the step how to tell it is fully cooked.'
+
+// without this Gemma can get stuck writing blank lines until it times out
+const JSON_PROMPT = 'Reply with compact JSON on a single line, with no line breaks or indentation.'
 
 export interface OpenAiOptions {
   apiKey: string
@@ -99,7 +102,7 @@ export class OpenAiChef implements Chef {
         model: this.#model,
         reasoning_effort: this.#reasoning,
         messages: [
-          { role: 'system', content: system },
+          { role: 'system', content: `${system} ${JSON_PROMPT}` },
           { role: 'user', content },
         ],
         response_format: {
