@@ -9,13 +9,13 @@ interface SavedRecipe {
   steps: string[]
 }
 
-export function fromCookbook(have: string[]): Recipe[] {
+export function fromCookbook(have: string[], seen: string[] = []): Recipe[] {
   return COOKBOOK.map(({ ingredients, ...recipe }) => {
     const uses = ingredients.filter((i) => have.some((h) => sameIngredient(h, i)))
     const missing = ingredients.filter((i) => !uses.includes(i))
     return { ...recipe, uses, missing }
   })
-    .filter((r) => r.uses.length > 0)
+    .filter((r) => r.uses.length > 0 && !seen.includes(r.title))
     .sort((a, b) => a.missing.length - b.missing.length || b.uses.length - a.uses.length)
     .slice(0, 3)
 }

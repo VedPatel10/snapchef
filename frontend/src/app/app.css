@@ -273,27 +273,27 @@ main {
 .recipes .slot:nth-child(3) .ticket {
   animation-delay: 1s;
 }
-.recipes h3 {
+app-recipe-ticket h3 {
   font-size: 2rem;
   letter-spacing: -0.05em;
   margin-bottom: 0.8rem;
 }
-.recipes summary {
+app-recipe-ticket summary {
   display: block;
   pointer-events: none;
 }
-.recipes summary::-webkit-details-marker {
+app-recipe-ticket summary::-webkit-details-marker {
   display: none;
 }
-.recipes ul {
+app-recipe-ticket ul {
   margin: 1rem 0;
   padding: 0.7rem 0;
   border-block: 2px dashed;
 }
-.recipes ol {
+app-recipe-ticket ol {
   padding-left: 1.4rem;
 }
-.recipes ol li {
+app-recipe-ticket ol li {
   margin-bottom: 0.6rem;
 }
 .tools {
@@ -318,6 +318,57 @@ main {
   stroke: currentColor;
   stroke-width: 2;
 }
+app-recipe-ticket {
+  display: block;
+}
+details > .tape {
+  margin-top: 0.8rem;
+}
+.recipes .ticket {
+  animation-duration: 1.8s;
+  animation-timing-function: steps(9);
+}
+.ticket.torn {
+  animation: tear 0.6s ease-in forwards;
+}
+@keyframes tear {
+  20% {
+    transform: translateY(1rem) rotate(-2deg);
+  }
+  to {
+    transform: translateY(60vh) rotate(14deg);
+    opacity: 0;
+  }
+}
+.invite {
+  padding-top: 2.5rem;
+}
+.invite h1 {
+  font-size: clamp(2.4rem, 5vw, 4.5rem);
+  letter-spacing: -0.05em;
+}
+.invite p {
+  margin: 1.2rem 0;
+}
+.lines button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.lines app-crop {
+  width: 3.2rem;
+  height: 3.2rem;
+  margin: 0.25rem 0;
+}
+.ask p {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+}
+.ask app-crop {
+  width: 7rem;
+  height: 7rem;
+}
 
 @media (max-width: 60rem) {
   main,
@@ -332,7 +383,7 @@ main {
   .hero {
     padding: 2rem 1.4rem 2.8rem;
   }
-  .recipes summary {
+  app-recipe-ticket summary {
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -341,18 +392,18 @@ main {
     pointer-events: auto;
     cursor: pointer;
   }
-  .recipes summary::after {
+  app-recipe-ticket summary::after {
     content: '+';
     font-size: 2rem;
     line-height: 1;
   }
-  .recipes [open] > summary {
+  app-recipe-ticket [open] > summary {
     margin-bottom: 0.8rem;
   }
-  .recipes [open] > summary::after {
+  app-recipe-ticket [open] > summary::after {
     content: '-';
   }
-  .recipes summary h3 {
+  app-recipe-ticket summary h3 {
     margin: 0;
   }
   .samples {
@@ -363,6 +414,7 @@ main {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .recipes .ticket,
   .ticket {
     animation: none;
   }

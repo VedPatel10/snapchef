@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { HttpError } from '../errors.ts'
 import type { Storage } from '../storage/types.ts'
-import type { Chef, Found, Recipe } from './types.ts'
+import type { Boxes, Chef, Found, Recipe } from './types.ts'
 
 export interface KitchenOptions {
   // tried in order until one answers
@@ -42,27 +42,41 @@ export class Kitchen {
     return this.#ask(`ingredients/${photoId}`, visitor, (chef) => chef.findIngredients(photo))
   }
 
-  suggestRecipes(ingredients: string[], visitor: string): Promise<Recipe[]> {
-    // sort so order does not matter for the cache
-    const sorted = [...new Set(ingredients)].sort()
-    const hash = createHash('sha256').update(JSON.stringify(sorted)).digest('hex')
-    return this.#ask(`recipes/${hash}`, visitor, (chef) => chef.suggestRecipes(sorted))
+  // not counted as a try, because every photo needs a counted try first
+  async locate(photoId: string, photo: Buffer, looks: Record<string, string>): Promise<Boxes> {
+    const chefs = this.#chefs.filter((chef) => chef.canLocate)
+    if (!chefs.length) return {}
+    return this.#ask(`places/${photoId}`, null, (chef) => chef.locate(photo, looks), chefs)
   }
 
-  #ask<T>(task: string, visitor: string, call: (chef: Chef) => Promise<T>): Promise<T> {
+  suggestRecipes(ingredients: string[], visitor: string, seen: string[] = []): Promise<Recipe[]> {
+    // sort so order does not matter for the cache
+    const sorted = [...new Set(ingredients)].sort()
+    const hash = createHash('sha256')
+      .update(JSON.stringify([sorted, seen.toSorted()]))
+      .digest('hex')
+    return this.#ask(`recipes/${hash}`, visitor, (chef) => chef.suggestRecipes(sorted, seen))
+  }
+
+  #ask<T>(
+    task: string,
+    visitor: string | null,
+    call: (chef: Chef) => Promise<T>,
+    chefs = this.#chefs,
+  ): Promise<T> {
     const running = this.#inFlight.get(task)
     if (running) return running as Promise<T>
 
     const cacheKey = (chef: Chef) => `cache/${chef.id}/${task}.json`
     const work = (async () => {
-      for (const chef of this.#chefs) {
+      for (const chef of chefs) {
         const hit = await this.#storage.get(cacheKey(chef))
         if (hit) return JSON.parse(hit.toString()) as T
       }
-      this.#countVisitor(visitor)
+      if (visitor !== null) this.#countVisitor(visitor)
 
       let failure: unknown
-      for (const chef of this.#chefs) {
+      for (const chef of chefs) {
         try {
           await this.#countCall(chef)
           const value = await call(chef)

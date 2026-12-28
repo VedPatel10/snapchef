@@ -56,6 +56,8 @@ describe('App', () => {
       questions: [{ looks: 'red package', options: ['steak', 'ham'] }],
       source: 'saved',
     })
+    await reply('/api/photos/s1/boxes', { boxes: { egg: [0, 0, 0.5, 0.5] } })
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('app-crop').length).toBe(1)
     expect(text()).toMatch(/egg\s*Sauces and drinks\s*jam/)
     expect(text()).toContain('red package')
     await click('ham')
@@ -65,7 +67,7 @@ describe('App', () => {
     await click('Cross out ham')
     await click('Find recipes')
     const request = http.expectOne('/api/recipes')
-    expect(request.request.body).toEqual({ ingredients: ['egg'] })
+    expect(request.request.body).toEqual({ ingredients: ['egg'], seen: [] })
     request.flush({ recipes: [recipe], source: 'saved' })
     await new Promise((done) => setTimeout(done))
     await fixture.whenStable()
@@ -103,8 +105,23 @@ describe('App', () => {
     ;(fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#add')!.value = 'rice'
     await click('Find recipes')
     const request = http.expectOne('/api/recipes')
-    expect(request.request.body).toEqual({ ingredients: ['rice'] })
+    expect(request.request.body).toEqual({ ingredients: ['rice'], seen: [] })
     request.flush({ recipes: [], source: 'saved' })
+  })
+
+  it('replaces a torn recipe and keeps the spares for later', async () => {
+    const named = (title: string) => ({ ...recipe, title })
+    session.add('egg')
+    void session.cook()
+    await reply('/api/recipes', { recipes: [recipe, named('Soup')], source: 'ai' })
+    const tearing = session.tear(recipe)
+    const request = http.expectOne('/api/recipes')
+    expect(request.request.body.seen).toEqual(['Omelette', 'Soup'])
+    request.flush({ recipes: [named('Soup'), named('Salad'), named('Stew')], source: 'ai' })
+    await tearing
+    expect(session.recipes()!.map((r) => r.title)).toEqual(['Salad', 'Soup'])
+    await session.tear(session.recipes()![1])
+    expect(session.recipes()!.map((r) => r.title)).toEqual(['Salad', 'Stew'])
   })
 
   it('ignores a late reply after starting over', async () => {

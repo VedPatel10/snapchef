@@ -4,7 +4,7 @@ import request from 'supertest'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Kitchen } from '../src/ai/kitchen.ts'
 import { OpenAiChef } from '../src/ai/openai.ts'
-import type { Chef } from '../src/ai/types.ts'
+import type { Box, Chef } from '../src/ai/types.ts'
 import { HttpError } from '../src/errors.ts'
 import { FakeChef, solidImage, testApp } from './helpers.ts'
 
@@ -34,6 +34,40 @@ describe('photo to recipes', () => {
       .post('/api/recipes')
       .send({ ingredients: first.body.ingredients })
     expect(res.body.recipes[0].title).toBe('Omelette')
+  })
+
+  it('locates food once per photo without using up a try', async () => {
+    class Pointer extends FakeChef {
+      readonly canLocate = true
+      override async locate(_photo: Buffer, looks: Record<string, string>) {
+        this.calls++
+        return Object.fromEntries(Object.keys(looks).map((name) => [name, [0, 0, 1, 1] as Box]))
+      }
+      override async findIngredients() {
+        this.calls++
+        const questions = [{ looks: 'red pack', options: ['steak', 'ham'] }]
+        return { ingredients: ['egg'], extras: [], looks: { egg: 'brown' }, questions }
+      }
+    }
+    const chef = new Pointer()
+    const { app } = testApp({ AI_VISITOR_LIMIT: '1' }, chef)
+    const { body } = await request(app)
+      .post('/api/photos')
+      .attach('photo', await solidImage().jpeg().toBuffer(), 'a.jpg')
+    for (let i = 0; i < 2; i++) {
+      const res = await request(app).post(`/api/photos/${body.id}/boxes`)
+      expect(res.body.boxes).toEqual({ 'steak/ham': [0, 0, 1, 1], egg: [0, 0, 1, 1] })
+    }
+    expect(chef.calls).toBe(2)
+  })
+
+  it('returns no boxes when no AI can point', async () => {
+    const { app } = testApp()
+    const { body } = await request(app)
+      .post('/api/photos')
+      .attach('photo', await solidImage().jpeg().toBuffer(), 'a.jpg')
+    const res = await request(app).post(`/api/photos/${body.id}/boxes`)
+    expect(res.body).toEqual({ boxes: {} })
   })
 
   it('returns 404 for unknown and malformed photo ids', async () => {
@@ -196,6 +230,7 @@ describe('OpenAiChef', () => {
     expect(await chef.findIngredients(await solidImage().jpeg().toBuffer())).toEqual({
       ingredients: ['egg', 'jam'],
       extras: ['jam'],
+      looks: { egg: 'carton', jam: 'jar' },
       questions: [
         { looks: 'red package', options: ['ground beef', 'steak', 'pork', 'chicken'] },
         { looks: 'green pack', options: ['cucumber', 'zucchini'] },
@@ -215,15 +250,31 @@ describe('OpenAiChef', () => {
     expect(plain.requests).toHaveLength(1)
   })
 
+  it('turns places into boxes and drops the ones that make no sense', async () => {
+    const items = [
+      { name: 'egg', box_2d: [100, 200, 300, 400] },
+      { name: 'egg', box_2d: [0, 0, 10, 10] },
+      { name: 'milk', box_2d: [500, 900, 700, 1200] },
+      { name: 'jam', box_2d: [300, 300, 100, 100] },
+      { name: 'cat', box_2d: [0, 0, 10, 10] },
+    ]
+    const { chef } = await chefWith({ content: JSON.stringify({ items }) })
+    const looks = { egg: 'brown', milk: 'white jug', jam: 'jar' }
+    expect(await chef.locate(await solidImage().jpeg().toBuffer(), looks)).toEqual({
+      egg: [0.2, 0.1, 0.4, 0.3],
+      milk: [0.9, 0.5, 1, 0.7],
+    })
+  })
+
   it('returns validated recipes', async () => {
     const { chef } = await chefWith({ content: JSON.stringify({ recipes: [recipe] }) })
-    expect(await chef.suggestRecipes(['egg'])).toEqual([recipe])
+    expect(await chef.suggestRecipes(['egg'], [])).toEqual([recipe])
   })
 
   it('never tells the cook to buy something they have', async () => {
     const wrong = { ...recipe, uses: ['egg'], missing: ['Eggs', 'coconut milk', 'Rice'] }
     const { chef } = await chefWith({ content: JSON.stringify({ recipes: [wrong] }) })
-    const [fixed] = await chef.suggestRecipes(['egg', 'coconut', 'rice'])
+    const [fixed] = await chef.suggestRecipes(['egg', 'coconut', 'rice'], [])
     expect(fixed).toMatchObject({ uses: ['egg', 'rice'], missing: ['coconut milk'] })
   })
 
@@ -235,6 +286,6 @@ describe('OpenAiChef', () => {
   ])('turns %s into a clear error', async (_name, reply, code) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const { chef } = await chefWith(reply)
-    await expect(chef.suggestRecipes(['egg'])).rejects.toMatchObject({ code })
+    await expect(chef.suggestRecipes(['egg'], [])).rejects.toMatchObject({ code })
   })
 })

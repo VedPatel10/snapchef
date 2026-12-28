@@ -1,6 +1,6 @@
 import { Directive, ElementRef, inject } from '@angular/core'
 
-// tickets sway when the pointer brushes past
+// tickets sway a little when the pointer brushes past
 @Directive({ selector: '[appSwing]', host: { '(pointermove)': 'push($event)' } })
 export class Swing {
   readonly #style = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement.style
@@ -11,7 +11,7 @@ export class Swing {
 
   push({ movementX }: PointerEvent): void {
     if (this.#still) return
-    this.#speed -= Math.max(-12, Math.min(12, movementX)) * 0.006
+    this.#speed -= Math.max(-12, Math.min(12, movementX)) * 0.0012
     if (!this.#moving) this.#tick()
   }
 

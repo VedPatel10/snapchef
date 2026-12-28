@@ -19,6 +19,9 @@ export interface Question {
   options: string[]
 }
 
+// left, top, right and bottom as fractions of the photo
+export type Box = [number, number, number, number]
+
 export interface Found {
   ingredients: string[]
   extras: string[]
@@ -57,10 +60,17 @@ export class Api {
     return this.#send(this.#http.post<Found>(`/api/photos/${photoId}/ingredients`, null))
   }
 
-  recipes(ingredients: string[]) {
+  boxes(photoId: string) {
+    return this.#send(
+      this.#http.post<{ boxes: Record<string, Box> }>(`/api/photos/${photoId}/boxes`, null),
+    )
+  }
+
+  recipes(ingredients: string[], seen: string[] = []) {
     return this.#send(
       this.#http.post<{ recipes: Recipe[]; source: Source }>('/api/recipes', {
         ingredients,
+        seen,
       }),
     )
   }

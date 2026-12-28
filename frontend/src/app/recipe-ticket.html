@@ -1,0 +1,60 @@
+<article class="ticket" [class.torn]="torn()" appSwing>
+  <details [open]="open()">
+    <summary [tabIndex]="open() ? -1 : 0">
+      <h3>{{ recipe().title }}</h3>
+    </summary>
+    <p>{{ recipe().minutes }} minutes. {{ recipe().description }}</p>
+    <ul>
+      @for (item of recipe().uses; track $index) {
+        <li>{{ item }}</li>
+      }
+      @for (item of recipe().missing; track $index) {
+        <li class="red">{{ item }} (buy)</li>
+      }
+    </ul>
+    <ol>
+      @for (step of recipe().steps; track $index) {
+        <li>{{ step }}</li>
+      }
+    </ol>
+    <button class="tape" type="button" (click)="cooking.set(true)">Start cooking</button>
+    <div class="tools">
+      <button
+        type="button"
+        [attr.aria-label]="'Copy ' + recipe().title"
+        title="Copy"
+        (click)="copy()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 8h12v13H8zM16 8V3H4v13h4" />
+        </svg>
+      </button>
+      <button
+        type="button"
+        [attr.aria-label]="'Share ' + recipe().title"
+        title="Share"
+        (click)="share()"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 15V3M7 8l5-5 5 5M8 11H4v10h16V11h-4" />
+        </svg>
+      </button>
+      @if (canTear()) {
+        <button
+          type="button"
+          [attr.aria-label]="'Throw away ' + recipe().title + ' and print another'"
+          title="Throw away and print another"
+          (click)="tear.emit()"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7M14 10v7" />
+          </svg>
+        </button>
+      }
+      <span role="status">{{ note() }}</span>
+    </div>
+  </details>
+</article>
+@if (cooking()) {
+  <app-cook-mode [recipe]="recipe()" (closed)="cooking.set(false)" />
+}

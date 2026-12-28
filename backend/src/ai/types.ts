@@ -19,9 +19,27 @@ export interface Found {
   // main foods first, then extras
   ingredients: string[]
   extras: string[]
+  // what each ingredient looks like, to find it in the photo again
+  looks: Record<string, string>
   // foods the AI could not tell apart, for the cook to answer
   questions: { looks: string; options: string[] }[]
 }
+
+export const placesSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        name: z.string().max(200),
+        // Gemma's own format: [top, left, bottom, right] from 0 to 1000
+        box_2d: z.array(z.number()).length(4),
+      }),
+    )
+    .max(30),
+})
+
+// left, top, right and bottom as fractions of the photo
+export type Box = [number, number, number, number]
+export type Boxes = Record<string, Box>
 
 export const recipeSchema = z.object({
   title: z.string().min(1).max(120),
@@ -42,5 +60,9 @@ export interface Chef {
   // overrides the kitchen's daily limit
   readonly dailyLimit?: number | undefined
   findIngredients(photo: Buffer): Promise<Found>
-  suggestRecipes(ingredients: string[]): Promise<Recipe[]>
+  // not every model can point at things
+  readonly canLocate?: boolean
+  locate(photo: Buffer, looks: Record<string, string>): Promise<Boxes>
+  // "seen" has titles the cook already passed on
+  suggestRecipes(ingredients: string[], seen: string[]): Promise<Recipe[]>
 }

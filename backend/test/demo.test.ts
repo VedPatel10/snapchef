@@ -1,3 +1,4 @@
+import type { Recipe } from '../src/ai/types.ts'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { HttpError } from '../src/errors.ts'
@@ -8,7 +9,9 @@ import { Samples } from '../src/demo/samples.ts'
 import { FakeChef, solidImage, testApp } from './helpers.ts'
 
 const id = 'b'.repeat(64)
-const samples = new Samples([{ id, name: 'Eggs', ingredients: ['egg', 'tomato'] }])
+const samples = new Samples([
+  { id, name: 'Eggs', ingredients: ['egg', 'tomato'], boxes: { egg: [0, 0, 1, 1] } },
+])
 
 describe('demo mode', () => {
   it('goes from a sample photo to saved recipes without AI', async () => {
@@ -20,6 +23,7 @@ describe('demo mode', () => {
     expect(found.body).toEqual({
       ingredients: ['egg', 'tomato'],
       extras: [],
+      looks: {},
       questions: [],
       source: 'saved',
     })
@@ -28,6 +32,13 @@ describe('demo mode', () => {
       .send({ ingredients: found.body.ingredients })
     expect(res.body.source).toBe('saved')
     expect(res.body.recipes[0].title).toBe('Vegetable omelette')
+    const boxes = await request(app).post(`/api/photos/${id}/boxes`)
+    expect(boxes.body).toEqual({ boxes: { egg: [0, 0, 1, 1] } })
+    const seen = ['Vegetable omelette']
+    const more = await request(app)
+      .post('/api/recipes')
+      .send({ ingredients: ['egg'], seen })
+    expect(more.body.recipes.map((r: Recipe) => r.title)).not.toContain('Vegetable omelette')
   })
 
   it('refuses uploads without storing them', async () => {

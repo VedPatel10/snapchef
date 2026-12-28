@@ -16,7 +16,7 @@ const replies = {
         minutes: 12,
         uses: ['egg', 'tomato'],
         missing: [],
-        steps: ['Cook until firm.'],
+        steps: ['Cook for 1 second.', 'Eat.'],
       },
     ],
   },
@@ -28,9 +28,20 @@ createServer(async (req, res) => {
   res.setHeader('content-type', 'application/json')
   if (!body) return res.end('{}')
   const { name } = JSON.parse(body).response_format.json_schema
+  const again = name === 'recipes' && !body.includes('seen\\":[]')
   res.end(
     JSON.stringify({
-      choices: [{ message: { role: 'assistant', content: JSON.stringify(replies[name]) } }],
+      choices: [
+        {
+          message: {
+            role: 'assistant',
+            content: JSON.stringify(replies[name]).replace(
+              'Test kitchen',
+              again ? 'Second try' : 'Test kitchen',
+            ),
+          },
+        },
+      ],
     }),
   )
 }).listen(3103)

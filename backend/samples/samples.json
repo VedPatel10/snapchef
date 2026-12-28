@@ -2,17 +2,47 @@
   {
     "file": "breakfast.jpg",
     "name": "Breakfast bits",
-    "ingredients": ["egg", "tomato", "avocado", "asparagus", "spring onion", "ham", "black pepper"]
+    "ingredients": ["egg", "tomato", "avocado", "asparagus", "spring onion", "ham", "black pepper"],
+    "boxes": {
+      "egg": [0.638, 0.599, 0.733, 0.745],
+      "tomato": [0.788, 0.4, 0.911, 0.584],
+      "avocado": [0.172, 0.121, 0.371, 0.418],
+      "asparagus": [0.068, 0.061, 0.354, 0.925],
+      "spring onion": [0.395, 0.071, 0.937, 0.404],
+      "ham": [0.364, 0.681, 0.546, 0.886],
+      "black pepper": [0.355, 0.305, 0.579, 0.626]
+    }
   },
   {
     "file": "mushrooms.jpg",
     "name": "Mushrooms and garlic",
-    "ingredients": ["mushroom", "garlic", "red onion", "chives"]
+    "ingredients": ["mushroom", "garlic", "red onion", "chives"],
+    "boxes": {
+      "mushroom": [0.046, 0.222, 0.16, 0.378],
+      "garlic": [0.676, 0.625, 0.797, 0.777],
+      "red onion": [0.218, 0.101, 0.381, 0.305],
+      "chives": [0.266, 0.534, 0.325, 0.597]
+    }
   },
-  { "file": "salmon.jpg", "name": "Salmon night", "ingredients": ["salmon", "red onion", "salt"] },
+  {
+    "file": "salmon.jpg",
+    "name": "Salmon night",
+    "ingredients": ["salmon", "red onion", "salt"],
+    "boxes": {
+      "salmon": [0.154, 0.335, 0.413, 0.883],
+      "red onion": [0.489, 0.067, 0.616, 0.268],
+      "salt": [0.077, 0.575, 0.264, 0.817]
+    }
+  },
   {
     "file": "vegetables.jpg",
     "name": "Market vegetables",
-    "ingredients": ["carrot", "savoy cabbage", "celery", "fennel"]
+    "ingredients": ["carrot", "savoy cabbage", "celery", "fennel"],
+    "boxes": {
+      "carrot": [0.201, 0.348, 0.381, 0.557],
+      "savoy cabbage": [0.334, 0.257, 0.603, 0.565],
+      "celery": [0.584, 0.444, 0.914, 1],
+      "fennel": [0.054, 0.157, 0.343, 0.531]
+    }
   }
 ]

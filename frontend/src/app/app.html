@@ -1,5 +1,5 @@
 <header class="rail">
-  <button class="tape brand" type="button" (click)="session.reset()">SnapChef</button>
+  <button class="tape brand" type="button" (click)="leaveShared()">SnapChef</button>
   @switch (session.server()) {
     @case ('demo') {
       <span>Demo: sample photos and saved recipes</span>
@@ -17,7 +17,16 @@
 </header>
 
 <main [class.home]="!started()" [class.over]="dragging()">
-  @if (!started()) {
+  @if (session.shared(); as recipe) {
+    <section class="slot">
+      <app-recipe-ticket [recipe]="recipe" [open]="true" />
+    </section>
+    <section class="invite">
+      <h1>Someone sent you a recipe</h1>
+      <p>Check cooking times and allergens before you eat.</p>
+      <button class="tape big" type="button" (click)="leaveShared()">What can you cook?</button>
+    </section>
+  } @else if (!started()) {
     <section class="slot">
       <div class="ticket hero" appSwing>
         <h1>What can you <em>cook</em> with that?</h1>
@@ -73,7 +82,13 @@
         @if (session.editing()) {
           @for (question of session.questions(); track question) {
             <fieldset class="ask">
-              <legend>What is this? {{ question.looks }}</legend>
+              <legend>What is this?</legend>
+              <p>
+                @if (session.boxes()[question.options.join('/')]; as box) {
+                  <app-crop [src]="session.photo()!.imageUrl" [box]="box" />
+                }
+                {{ question.looks }}
+              </p>
               @for (food of question.options; track food) {
                 <button type="button" (click)="session.answer(question, food)">{{ food }}</button>
               }
@@ -96,6 +111,9 @@
                     [attr.aria-label]="'Cross out ' + name"
                     (click)="session.toggle(name)"
                   >
+                    @if (session.boxes()[name]; as box) {
+                      <app-crop [src]="session.photo()!.imageUrl" [box]="box" />
+                    }
                     <span>{{ name }}</span>
                   </button>
                 </li>
@@ -147,57 +165,17 @@
             Written by AI. Check cooking times and allergens before you eat.
           }
         </p>
+        <p role="status" class="status">{{ session.tearNote() }}</p>
         <div class="recipes">
           @for (recipe of recipes; track recipe) {
             <div class="slot">
-              <article class="ticket" appSwing>
-                <details [open]="!phone">
-                  <summary [tabIndex]="phone ? 0 : -1">
-                    <h3>{{ recipe.title }}</h3>
-                  </summary>
-                  <p>{{ recipe.minutes }} minutes. {{ recipe.description }}</p>
-                  <ul>
-                    @for (item of recipe.uses; track $index) {
-                      <li>{{ item }}</li>
-                    }
-                    @for (item of recipe.missing; track $index) {
-                      <li class="red">{{ item }} (buy)</li>
-                    }
-                  </ul>
-                  <ol>
-                    @for (step of recipe.steps; track $index) {
-                      <li>{{ step }}</li>
-                    }
-                  </ol>
-                  <div class="tools">
-                    @if (canCopy) {
-                      <button
-                        type="button"
-                        [attr.aria-label]="'Copy ' + recipe.title"
-                        title="Copy"
-                        (click)="copy(recipe)"
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M8 8h12v13H8zM16 8V3H4v13h4" />
-                        </svg>
-                      </button>
-                    }
-                    @if (canShare) {
-                      <button
-                        type="button"
-                        [attr.aria-label]="'Share ' + recipe.title"
-                        title="Share"
-                        (click)="share(recipe)"
-                      >
-                        <svg viewBox="0 0 24 24" aria-hidden="true">
-                          <path d="M12 15V3M7 8l5-5 5 5M8 11H4v10h16V11h-4" />
-                        </svg>
-                      </button>
-                    }
-                    <span role="status">{{ copied() === recipe ? 'Copied' : '' }}</span>
-                  </div>
-                </details>
-              </article>
+              <app-recipe-ticket
+                [recipe]="recipe"
+                [open]="!phone"
+                [torn]="session.torn() === recipe"
+                [canTear]="true"
+                (tear)="session.tear(recipe)"
+              />
             </div>
           }
         </div>

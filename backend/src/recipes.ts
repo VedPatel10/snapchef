@@ -6,7 +6,10 @@ import { ingredientName } from './ai/types.ts'
 import { fromCookbook } from './demo/cookbook.ts'
 import { HttpError } from './errors.ts'
 
-const bodySchema = z.object({ ingredients: z.array(ingredientName).min(1).max(40) })
+const bodySchema = z.object({
+  ingredients: z.array(ingredientName).min(1).max(40),
+  seen: z.array(z.string().max(120)).max(30).default([]),
+})
 
 export function recipesRouter(kitchen: Kitchen | null): Router {
   const router = Router()
@@ -19,12 +22,12 @@ export function recipesRouter(kitchen: Kitchen | null): Router {
         'Send between 1 and 40 ingredient names, up to 60 characters each.',
       )
     }
-    const { ingredients } = body.data
-    const saved = () => res.json({ recipes: fromCookbook(ingredients), source: 'saved' })
+    const { ingredients, seen } = body.data
+    const saved = () => res.json({ recipes: fromCookbook(ingredients, seen), source: 'saved' })
     if (!kitchen) return void saved()
     try {
       res.json({
-        recipes: await kitchen.suggestRecipes(ingredients, ipKeyGenerator(req.ip ?? '')),
+        recipes: await kitchen.suggestRecipes(ingredients, ipKeyGenerator(req.ip ?? ''), seen),
         source: 'ai',
       })
     } catch (err) {

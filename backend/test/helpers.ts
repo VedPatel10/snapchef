@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import sharp from 'sharp'
 import { onTestFinished } from 'vitest'
 import { Kitchen } from '../src/ai/kitchen.ts'
-import type { Chef } from '../src/ai/types.ts'
+import type { Boxes, Chef, Found } from '../src/ai/types.ts'
 import { createApp } from '../src/app.ts'
 import { loadConfig } from '../src/config.ts'
 import { Samples } from '../src/demo/samples.ts'
@@ -34,9 +34,13 @@ export class FakeChef implements Chef {
   readonly id: string = 'fake'
   calls = 0
 
-  async findIngredients() {
+  async findIngredients(): Promise<Found> {
     this.calls++
-    return { ingredients: ['egg', 'spinach'], extras: [], questions: [] }
+    return { ingredients: ['egg', 'spinach'], extras: [], looks: {}, questions: [] }
+  }
+
+  async locate(_photo: Buffer, _looks: Record<string, string>): Promise<Boxes> {
+    return {}
   }
 
   async suggestRecipes(ingredients: string[]) {

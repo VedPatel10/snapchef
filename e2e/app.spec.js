@@ -16,6 +16,10 @@ test('uploads a photo and gets AI recipes', async ({ page }) => {
       window.shared = data
     }
   })
+  // the fake AI is a backup one, and those cannot point at food
+  await page.route('**/boxes', (route) =>
+    route.fulfill({ json: { boxes: { egg: [0.1, 0.1, 0.5, 0.5] } } }),
+  )
   await page.goto(LIVE)
   await page.getByLabel('Choose a photo').setInputFiles({
     // not a bundled sample, those skip the AI
@@ -25,6 +29,7 @@ test('uploads a photo and gets AI recipes', async ({ page }) => {
   })
   await expect(page.getByRole('listitem').filter({ hasText: 'tomato' })).toBeVisible()
   await expectAccessible(page)
+  await expect(page.locator('app-crop')).toHaveCount(1)
   await page.getByRole('button', { name: 'ground beef' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'ground beef' })).toBeVisible()
   await page.getByRole('button', { name: 'Find recipes' }).click()
@@ -36,10 +41,37 @@ test('uploads a photo and gets AI recipes', async ({ page }) => {
   await expect(page.getByText('Copied')).toBeVisible()
   const copied = await page.evaluate(() => navigator.clipboard.readText())
   expect(copied).toContain('Test kitchen eggs\n12 minutes\n\n- egg\n- tomato')
-  expect(copied).toContain('1. Cook until firm.')
+  expect(copied).toContain('1. Cook for 1 second.')
 
   await page.getByRole('button', { name: 'Share Test kitchen eggs' }).click()
-  expect(await page.evaluate(() => window.shared.text)).toBe(copied)
+  await page.waitForFunction(() => window.shared)
+  const link = await page.evaluate(() => window.shared.url)
+
+  // cook mode
+  await page.getByRole('button', { name: 'Start cooking' }).click()
+  await expect(page.getByText('Get these out: egg, tomato.')).toBeVisible()
+  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Start 1 sec timer' }).click()
+  await expect(page.getByText('1 sec is up')).toBeVisible()
+  await expectAccessible(page)
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('[aria-current=step]')).toHaveText('Eat.')
+  await page.getByRole('button', { name: 'Eat', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+
+  await page.getByRole('button', { name: /^Throw away/ }).click()
+  await expect(page.getByRole('heading', { name: 'Second try eggs' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Test kitchen eggs' })).toHaveCount(0)
+
+  // a friend opens the link
+  const friend = await page.context().newPage()
+  await friend.goto(link)
+  await expect(friend.getByRole('heading', { name: 'Test kitchen eggs' })).toBeVisible()
+  await expectAccessible(friend)
+  await friend.getByRole('button', { name: 'What can you cook?' }).click()
+  await expect(friend.getByText('Choose a photo')).toBeVisible()
+  await friend.goto(link.slice(0, -20))
+  await expect(friend.getByText('Choose a photo')).toBeVisible()
 })
 
 test('accepts a photo dropped anywhere, also over an open order', async ({ page }) => {

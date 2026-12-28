@@ -55,7 +55,10 @@ flowchart LR
 
 - **People can correct the AI.** Ingredients are shown as an editable list before any recipes are made, because one wrong guess ruins every recipe.
 - **It asks when it is not sure.** The AI describes each item before naming it. If a main food could be several things, the app shows the options to tap instead of guessing, because mistaking meat for fruit ruins dinner.
+- **Cook mode keeps the screen on** and turns times in the steps into timers.
 - **Each photo is read three times,** once whole and twice as overlapping close-ups, because small things in drawers get lost in the whole photo.
+- **Every item shows its crop of the photo,** so mistakes are easy to spot. The AI finds the food first and points at it in a second request, because doing both at once found less food. The browser does the cropping.
+- **Shared recipes need no database.** The recipe is compressed into the part of the link after the `#`, which browsers never send to the server.
 - **AI replies are not trusted.** The request includes a JSON schema, and the API validates the reply again before using it.
 - **The same photo is analysed once.** Photos are identified by a hash of their contents. Results are cached by photo, or by sorted ingredient list, and identical requests made at the same time share one AI call.
 - **Recipes are checked by code.** The API looks for food in the steps that is not on the ticket and adds it, marked as something to buy if you do not have it.

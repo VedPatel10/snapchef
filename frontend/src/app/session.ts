@@ -1,10 +1,11 @@
 import { computed, inject, Injectable, signal } from '@angular/core'
-import { Api, Photo, Question, Recipe, Sample, Source } from './api'
+import { Api, Box, Photo, Question, Recipe, Sample, Source } from './api'
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_BYTES = 10 * 1024 * 1024
 const MAX_INGREDIENTS = 40
 const SLOW_START_MS = 2500
+const TEAR_MS = 600
 
 type Busy = 'uploading' | 'reading' | 'cooking' | null
 
@@ -20,13 +21,21 @@ export class Session {
   readonly ingredients = signal<string[]>([])
   readonly #extras = signal<string[]>([])
   readonly questions = signal<Question[]>([])
+  readonly boxes = signal<Record<string, Box>>({})
   readonly crossedOut = signal<string[]>([])
   readonly recipes = signal<Recipe[] | null>(null)
   readonly recipesSource = signal<Source>('ai')
   readonly busy = signal<Busy>(null)
   readonly error = signal<string | null>(null)
   readonly editing = signal(false)
-  readonly #cookedWith = signal('')
+  readonly #cookedWith = signal<string[]>([])
+  // the ticket that was torn off and is being replaced
+  readonly torn = signal<Recipe | null>(null)
+  readonly tearNote = signal('')
+  // a recipe opened from a link
+  readonly shared = signal<Recipe | null>(null)
+  #spares: Recipe[] = []
+  #seen: string[] = []
 
   readonly groups = computed(() => {
     const extras = this.ingredients().filter((i) => this.#extras().includes(i))
@@ -38,7 +47,7 @@ export class Session {
   })
   readonly inUse = computed(() => this.ingredients().filter((i) => !this.crossedOut().includes(i)))
   readonly stale = computed(
-    () => this.recipes() !== null && this.#cookedWith() !== this.inUse().join(),
+    () => this.recipes() !== null && this.#cookedWith().join() !== this.inUse().join(),
   )
 
   async connect(): Promise<void> {
@@ -77,10 +86,18 @@ export class Session {
     this.#extras.set(found.extras)
     this.questions.set(found.questions)
     this.editing.set(true)
+    void this.#loadBoxes(photo.id)
     if (!found.ingredients.length && !found.questions.length)
       this.error.set(
         'No food was found in this photo. Add ingredients below, or try another photo.',
       )
+  }
+
+  async #loadBoxes(photoId: string): Promise<void> {
+    const run = this.#run
+    // the list works without crops
+    const found = await this.#api.boxes(photoId).catch(() => null)
+    if (found && run === this.#run) this.boxes.set(found.boxes)
   }
 
   add(text: string): void {
@@ -112,13 +129,54 @@ export class Session {
 
   async cook(): Promise<void> {
     const ingredients = this.inUse()
-    if (this.busy()) return
+    if (this.busy() || this.torn()) return
     if (!ingredients.length) return this.error.set('Add at least one ingredient first.')
     const result = await this.#step('cooking', () => this.#api.recipes(ingredients))
     if (!result) return
     this.recipesSource.set(result.source)
     this.recipes.set(result.recipes)
-    this.#cookedWith.set(ingredients.join())
+    this.#cookedWith.set(ingredients)
+    this.#spares = []
+    this.#seen = result.recipes.map((r) => r.title)
+    this.tearNote.set('')
+  }
+
+  // one AI request brings three new recipes, the extra ones wait for the next tear
+  async tear(recipe: Recipe): Promise<void> {
+    if (this.torn() || this.busy()) return
+    const run = this.#run
+    this.torn.set(recipe)
+    this.tearNote.set('Printing another recipe...')
+    const falling = new Promise((done) => setTimeout(done, TEAR_MS))
+    let note = ''
+    try {
+      if (!this.#spares.length) {
+        const more = await this.#api.recipes(this.#cookedWith(), this.#seen.slice(-30))
+        if (run !== this.#run) return
+        this.#spares = more.recipes.filter((r) => !this.#seen.includes(r.title))
+        // keep the AI warning when saved recipes get mixed in
+        if (more.source === 'ai') this.recipesSource.set('ai')
+      }
+      const next = this.#spares.shift()
+      if (next) {
+        await falling
+        if (run !== this.#run) return
+        this.#seen.push(next.title)
+        this.recipes.update((list) => list?.map((r) => (r === recipe ? next : r)) ?? null)
+      } else {
+        note = 'No more recipes for this order. Add an ingredient to get new ones.'
+      }
+    } catch (err) {
+      note = (err as Error).message
+    }
+    if (run !== this.#run) return
+    this.torn.set(null)
+    this.tearNote.set(note)
+  }
+
+  open(recipe: Recipe): void {
+    this.reset()
+    this.shared.set(recipe)
   }
 
   reset(): void {
@@ -128,7 +186,11 @@ export class Session {
     this.#extras.set([])
     this.questions.set([])
     this.crossedOut.set([])
+    this.boxes.set({})
     this.recipes.set(null)
+    this.torn.set(null)
+    this.tearNote.set('')
+    this.shared.set(null)
     this.busy.set(null)
     this.error.set(null)
     this.editing.set(false)
