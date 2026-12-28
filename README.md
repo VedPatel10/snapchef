@@ -20,13 +20,15 @@ Without an AI key, SnapChef runs in **demo mode**: four sample photos with ingre
 
 ### Run the AI on your own computer
 
-With [Ollama](https://ollama.com), photos never leave your machine and there is no usage limit. Run `ollama pull qwen3.5:9b`, then put this in `backend/.env`:
+With [Ollama](https://ollama.com), photos never leave your machine and there is no provider limit. Run `ollama pull qwen3.5:9b`, then put this in `backend/.env`:
 
 ```sh
 AI_API_KEY=ollama
 AI_MODEL=qwen3.5:9b
 AI_BASE_URL=http://localhost:11434/v1
 AI_REASONING=none
+AI_DAILY_LIMIT=1000
+AI_VISITOR_LIMIT=1000
 ```
 
 On an M4 MacBook with 24 GB of memory, a photo takes about 6 seconds and three recipes take about 22. Leave reasoning off: with it on, the model was still thinking after 30 seconds.
@@ -54,7 +56,8 @@ flowchart LR
 - **People can correct the AI.** Ingredients are shown as an editable list before any recipes are made, because one wrong guess ruins every recipe.
 - **AI replies are not trusted.** The request includes a JSON schema, and the API validates the reply again before using it.
 - **The same photo is analysed once.** Photos are identified by a hash of their contents. Results are cached by photo, or by sorted ingredient list, and identical requests made at the same time share one AI call.
-- **AI use has a daily limit.** The count is kept in storage, so a server restart does not reset it. After the limit, the app uses saved recipes and says so.
+- **AI use has a daily limit,** overall and per visitor, so one person cannot use it all. The overall count is kept in storage, so it survives a restart unless the host wipes its disk. When the AI is over its limit or down, the app uses saved recipes and says so.
+- **Photos are deleted after a day.** On disk the server does this. On S3, add a lifecycle rule that expires `photos/` after 1 day.
 - **Uploads are checked by content, not file name.** Re-encoding every photo also removes metadata such as GPS location.
 
 **Known limits:** the daily count is exact for one server only. Several servers would need an atomic counter, such as one in Redis. There are no user accounts.
@@ -63,7 +66,7 @@ flowchart LR
 
 Measured on an Apple M4 laptop. Raw results are in [`bench/results`](bench/results), and the scripts are in [`bench`](bench).
 
-- **Photo upload:** 30 uploads per second with 4 clients, using a 3.1 MB, 12-megapixel test image. Each one is checked, re-encoded and thumbnailed. Median time was 131 ms.
+- **Photo upload:** 9.5 uploads per second with 4 clients, using a 3.1 MB, 12-megapixel test image. Each one is checked, re-encoded and thumbnailed. Median time was 420 ms. Photos are processed one at a time to keep memory low on a small server.
 - **Thumbnails:** three photos of 2.2 to 4.1 MB took 1.9 to 3.4 seconds to load in Chrome on a simulated 10 Mbps connection. Their thumbnails took about 0.1 seconds.
 
 These use local storage and do not include AI response time.

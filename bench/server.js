@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// demo mode, never calls the AI
+// a limit of 0 means the AI is never called
 export async function withServer(work) {
   const port = 3110
   const base = `http://localhost:${port}`
@@ -18,6 +18,9 @@ export async function withServer(work) {
       DATA_DIR: data,
       RATE_LIMIT_PER_MINUTE: '100000000',
       NODE_ENV: 'production',
+      AI_API_KEY: 'unused',
+      AI_MODEL: 'unused',
+      AI_DAILY_LIMIT: '0',
     },
     stdio: ['ignore', 'ignore', 'inherit'],
   })

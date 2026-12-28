@@ -13,6 +13,7 @@ const schema = z.object({
   AI_BASE_URL: z.url().optional(),
   AI_REASONING: z.enum(['none', 'low', 'medium', 'high']).optional(),
   AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(50),
+  AI_VISITOR_LIMIT: z.coerce.number().int().min(0).default(10),
   // built frontend, only needed in production
   STATIC_DIR: z.string().min(1).optional(),
   // needed for real client IPs when rate limiting

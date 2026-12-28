@@ -60,8 +60,8 @@ describe('Kitchen', () => {
     const chef = new FakeChef()
     const { kitchen } = testApp({}, chef)
     await Promise.all([
-      kitchen!.suggestRecipes(['egg', 'rice']),
-      kitchen!.suggestRecipes(['rice', 'egg', 'egg']),
+      kitchen!.suggestRecipes(['egg', 'rice'], 'a'),
+      kitchen!.suggestRecipes(['rice', 'egg', 'egg'], 'b'),
     ])
     expect(chef.calls).toBe(1)
   })
@@ -70,18 +70,31 @@ describe('Kitchen', () => {
     const chef = new FakeChef()
     const { storage } = testApp()
     let now = new Date('2026-12-27T12:00:00Z')
-    const open = () => new Kitchen({ chef, storage, dailyLimit: 2, now: () => now })
+    const open = () =>
+      new Kitchen({ chef, storage, dailyLimit: 2, visitorLimit: 9, now: () => now })
 
     const kitchen = open()
     const results = await Promise.allSettled(
-      ['a', 'b', 'c', 'd'].map((i) => kitchen.suggestRecipes([i])),
+      ['a', 'b', 'c', 'd'].map((i) => kitchen.suggestRecipes([i], 'a')),
     )
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(2)
-    await expect(open().suggestRecipes(['e'])).rejects.toMatchObject({ code: 'daily_limit' })
+    await expect(open().suggestRecipes(['e'], 'a')).rejects.toMatchObject({ code: 'daily_limit' })
 
     now = new Date('2026-12-28T00:00:01Z')
-    await expect(open().suggestRecipes(['e'])).resolves.toBeDefined()
+    await expect(open().suggestRecipes(['e'], 'a')).resolves.toBeDefined()
     expect(chef.calls).toBe(3)
+  })
+})
+
+describe('visitor limit', () => {
+  it('stops one visitor without blocking others, and does not count cached answers', async () => {
+    const { kitchen } = testApp({ AI_VISITOR_LIMIT: '1' })
+    await kitchen!.suggestRecipes(['egg'], 'a')
+    await kitchen!.suggestRecipes(['egg'], 'a')
+    await expect(kitchen!.suggestRecipes(['rice'], 'a')).rejects.toMatchObject({
+      code: 'daily_limit',
+    })
+    await expect(kitchen!.suggestRecipes(['rice'], 'b')).resolves.toBeDefined()
   })
 })
 
@@ -135,10 +148,10 @@ describe('OpenAiChef', () => {
   })
 
   it('never tells the cook to buy something they have', async () => {
-    const wrong = { ...recipe, missing: ['Eggs', 'bread'] }
+    const wrong = { ...recipe, uses: ['egg'], missing: ['Eggs', 'coconut milk', 'Rice'] }
     const { chef } = await chefWith({ content: JSON.stringify({ recipes: [wrong] }) })
-    const [fixed] = await chef.suggestRecipes(['egg'])
-    expect(fixed!.missing).toEqual(['bread'])
+    const [fixed] = await chef.suggestRecipes(['egg', 'coconut', 'rice'])
+    expect(fixed).toMatchObject({ uses: ['egg', 'Rice'], missing: ['coconut milk'] })
   })
 
   it.each([

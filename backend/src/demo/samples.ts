@@ -29,7 +29,7 @@ export class Samples {
     )
     const samples: Sample[] = []
     for (const { file, name, ingredients } of manifest) {
-      const { id } = await savePhoto(storage, await readFile(join(dir, file)))
+      const { id } = await savePhoto(storage, await readFile(join(dir, file)), 'samples')
       samples.push({ id, name, ingredients })
     }
     return new Samples(samples)
@@ -42,7 +42,7 @@ export class Samples {
   async list(storage: Storage) {
     return Promise.all(
       [...this.#byId.values()].map(async ({ id, name }) => {
-        const keys = photoKeys(id)
+        const keys = photoKeys(id, 'samples')
         const [imageUrl, thumbnailUrl] = await Promise.all([
           storage.url(keys.full),
           storage.url(keys.thumbnail),

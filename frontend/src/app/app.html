@@ -61,7 +61,7 @@
       <div class="ticket">
         <h1>Your order</h1>
         @if (session.photo(); as photo) {
-          <app-printed-photo class="photo" [src]="photo.imageUrl" alt="Your ingredients" />
+          <app-printed-photo class="photo" [src]="photo.thumbnailUrl" alt="Your ingredients" />
         }
         <p role="status" class="status">
           @switch (session.busy()) {
@@ -111,8 +111,8 @@
           <button
             class="tape big"
             type="button"
-            [disabled]="!session.inUse().length || session.busy() !== null"
-            (click)="session.cook()"
+            [disabled]="session.busy() !== null"
+            (click)="cook(addInput)"
           >
             {{
               session.busy() === 'cooking'

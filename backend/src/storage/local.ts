@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises'
+import { access, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve, sep } from 'node:path'
 import type { Storage } from './types.ts'
 
@@ -43,6 +43,15 @@ export class LocalStorage implements Storage {
     } catch (err) {
       if (isMissing(err)) return false
       throw err
+    }
+  }
+
+  async deleteOlderThan(folder: string, ms: number): Promise<void> {
+    const dir = this.#path(folder)
+    await mkdir(dir, { recursive: true })
+    for (const name of await readdir(dir)) {
+      const path = join(dir, name)
+      if ((await stat(path)).mtimeMs < Date.now() - ms) await rm(path, { recursive: true })
     }
   }
 

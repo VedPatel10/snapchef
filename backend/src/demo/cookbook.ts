@@ -15,6 +15,12 @@ const words = (name: string) =>
     .filter(Boolean)
     .map((w) => w.replace(/(?<=..)(oes|s)$/, (end) => (end === 'oes' ? 'o' : '')))
 
+// stricter: "eggs" is "egg" but "coconut" is not "coconut milk"
+export function sameName(a: string, b: string): boolean {
+  const name = words(a).join(' ')
+  return name !== '' && name === words(b).join(' ')
+}
+
 // matches "red onions" to "onion" but not "eggplant" to "egg"
 export function sameIngredient(a: string, b: string): boolean {
   const [x, y] = [words(a), words(b)]
@@ -22,20 +28,15 @@ export function sameIngredient(a: string, b: string): boolean {
   return x.every((w) => y.includes(w)) || y.every((w) => x.includes(w))
 }
 
-export function fromCookbook(
-  have: string[],
-  recipes: SavedRecipe[] = COOKBOOK,
-  count = 3,
-): Recipe[] {
-  return recipes
-    .map(({ ingredients, ...recipe }) => {
-      const uses = ingredients.filter((i) => have.some((h) => sameIngredient(h, i)))
-      const missing = ingredients.filter((i) => !uses.includes(i))
-      return { ...recipe, uses, missing }
-    })
+export function fromCookbook(have: string[]): Recipe[] {
+  return COOKBOOK.map(({ ingredients, ...recipe }) => {
+    const uses = ingredients.filter((i) => have.some((h) => sameIngredient(h, i)))
+    const missing = ingredients.filter((i) => !uses.includes(i))
+    return { ...recipe, uses, missing }
+  })
     .filter((r) => r.uses.length > 0)
     .sort((a, b) => a.missing.length - b.missing.length || b.uses.length - a.uses.length)
-    .slice(0, count)
+    .slice(0, 3)
 }
 
 export const COOKBOOK: SavedRecipe[] = [

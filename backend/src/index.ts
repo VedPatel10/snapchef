@@ -5,7 +5,10 @@ import { createApp } from './app.ts'
 import { loadConfig, type Config } from './config.ts'
 import { Samples } from './demo/samples.ts'
 import { createStorage } from './storage/index.ts'
+import { LocalStorage } from './storage/local.ts'
 import type { Storage } from './storage/types.ts'
+
+const DAY_MS = 24 * 60 * 60 * 1000
 
 function createKitchen(config: Config, storage: Storage): Kitchen | null {
   if (!config.AI_API_KEY) return null
@@ -16,11 +19,21 @@ function createKitchen(config: Config, storage: Storage): Kitchen | null {
     baseURL: config.AI_BASE_URL,
     reasoning: config.AI_REASONING,
   })
-  return new Kitchen({ chef, storage, dailyLimit: config.AI_DAILY_LIMIT })
+  return new Kitchen({
+    chef,
+    storage,
+    dailyLimit: config.AI_DAILY_LIMIT,
+    visitorLimit: config.AI_VISITOR_LIMIT,
+  })
 }
 
 const config = loadConfig()
 const storage = createStorage(config)
+if (storage instanceof LocalStorage) {
+  const cleanUp = () => storage.deleteOlderThan('photos', DAY_MS)
+  await cleanUp()
+  setInterval(() => cleanUp().catch(console.error), DAY_MS / 24).unref()
+}
 const kitchen = createKitchen(config, storage)
 const samples = await Samples.load(fileURLToPath(new URL('../samples', import.meta.url)), storage)
 

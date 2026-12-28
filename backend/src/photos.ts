@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { ipKeyGenerator } from 'express-rate-limit'
 import multer from 'multer'
 import type { Kitchen } from './ai/kitchen.ts'
 import { HttpError } from './errors.ts'
@@ -7,6 +8,13 @@ import { photoKeys, savePhoto } from './photo-store.ts'
 import type { Storage } from './storage/types.ts'
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+
+const demoOnly = () =>
+  new HttpError(
+    503,
+    'demo_only',
+    'This demo only reads the sample photos. You can also type ingredients in.',
+  )
 
 export function photosRouter(storage: Storage, kitchen: Kitchen | null, samples: Samples): Router {
   const router = Router()
@@ -18,6 +26,7 @@ export function photosRouter(storage: Storage, kitchen: Kitchen | null, samples:
   router.post(
     '/',
     (req, res, next) => {
+      if (!kitchen) throw demoOnly()
       upload(req, res, (err: unknown) => {
         if (err instanceof multer.MulterError) {
           return next(
@@ -56,17 +65,14 @@ export function photosRouter(storage: Storage, kitchen: Kitchen | null, samples:
       res.json({ ingredients: sample.ingredients, source: 'saved' })
       return
     }
-    if (!kitchen) {
-      throw new HttpError(
-        503,
-        'demo_only',
-        'This demo only reads the sample photos. You can also type ingredients in.',
-      )
-    }
+    if (!kitchen) throw demoOnly()
     const photo = /^[a-f0-9]{64}$/.test(id) ? await storage.get(photoKeys(id).full) : null
     if (!photo)
       throw new HttpError(404, 'photo_not_found', 'That photo was not found. Upload it again.')
-    res.json({ ingredients: await kitchen.findIngredients(id, photo), source: 'ai' })
+    res.json({
+      ingredients: await kitchen.findIngredients(id, photo, ipKeyGenerator(req.ip ?? '')),
+      source: 'ai',
+    })
   })
 
   return router

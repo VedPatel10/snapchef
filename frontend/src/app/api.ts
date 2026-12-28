@@ -23,8 +23,6 @@ export interface Recipe {
   steps: string[]
 }
 
-export class ApiError extends Error {}
-
 @Injectable({ providedIn: 'root' })
 export class Api {
   readonly #http = inject(HttpClient)
@@ -63,7 +61,7 @@ export class Api {
       return await firstValueFrom(request)
     } catch (err) {
       const message = err instanceof HttpErrorResponse && err.error?.error?.message
-      throw new ApiError(
+      throw new Error(
         message || 'SnapChef could not be reached. Check your connection and try again.',
       )
     }

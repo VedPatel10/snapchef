@@ -1,3 +1,4 @@
+import { utimes } from 'node:fs/promises'
 import request from 'supertest'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
@@ -83,6 +84,16 @@ describe('POST /api/photos', () => {
 })
 
 describe('LocalStorage', () => {
+  it('deletes only old photos', async () => {
+    const { storage } = testApp()
+    await storage.put('photos/old/full.jpg', Buffer.from('x'), 'image/jpeg')
+    await storage.put('photos/new/full.jpg', Buffer.from('x'), 'image/jpeg')
+    await utimes(`${storage.root}/photos/old`, 0, 0)
+    await storage.deleteOlderThan('photos', 60_000)
+    expect(await storage.exists('photos/old')).toBe(false)
+    expect(await storage.exists('photos/new/full.jpg')).toBe(true)
+  })
+
   it('refuses keys outside its folder', async () => {
     await expect(testApp().storage.get('../secret')).rejects.toThrow(/escapes/)
   })

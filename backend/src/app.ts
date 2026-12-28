@@ -47,10 +47,12 @@ export function createApp({ config, storage, kitchen, samples }: AppDeps) {
   app.use('/api/recipes', recipesRouter(kitchen))
 
   if (storage instanceof LocalStorage) {
-    app.use(
-      '/files/photos',
-      express.static(join(storage.root, 'photos'), { immutable: true, maxAge: '1y', index: false }),
-    )
+    for (const folder of ['photos', 'samples']) {
+      app.use(
+        `/files/${folder}`,
+        express.static(join(storage.root, folder), { immutable: true, maxAge: '1y', index: false }),
+      )
+    }
   }
 
   if (config.STATIC_DIR) app.use(express.static(config.STATIC_DIR))

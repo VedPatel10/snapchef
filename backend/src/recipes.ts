@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { ipKeyGenerator } from 'express-rate-limit'
 import { z } from 'zod'
 import type { Kitchen } from './ai/kitchen.ts'
 import { ingredientName } from './ai/types.ts'
@@ -22,10 +23,13 @@ export function recipesRouter(kitchen: Kitchen | null): Router {
     const saved = () => res.json({ recipes: fromCookbook(ingredients), source: 'saved' })
     if (!kitchen) return void saved()
     try {
-      res.json({ recipes: await kitchen.suggestRecipes(ingredients), source: 'ai' })
+      res.json({
+        recipes: await kitchen.suggestRecipes(ingredients, ipKeyGenerator(req.ip ?? '')),
+        source: 'ai',
+      })
     } catch (err) {
       // fall back to saved recipes
-      if (err instanceof HttpError && err.code === 'daily_limit') return void saved()
+      if (err instanceof HttpError) return void saved()
       throw err
     }
   })

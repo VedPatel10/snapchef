@@ -77,6 +77,7 @@ export class Session {
       .map((n) => n.trim().toLowerCase().slice(0, 60))
       .filter(Boolean)
     this.ingredients.update((list) => [...new Set([...list, ...names])].slice(0, MAX_INGREDIENTS))
+    this.crossedOut.update((list) => list.filter((i) => !names.includes(i)))
     this.error.set(null)
   }
 
@@ -93,7 +94,8 @@ export class Session {
 
   async cook(): Promise<void> {
     const ingredients = this.inUse()
-    if (!ingredients.length || this.busy()) return
+    if (this.busy()) return
+    if (!ingredients.length) return this.error.set('Add at least one ingredient first.')
     const result = await this.#step('cooking', () => this.#api.recipes(ingredients))
     if (!result) return
     this.recipesSource.set(result.source)

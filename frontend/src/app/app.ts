@@ -44,4 +44,10 @@ export class App {
     this.session.add(input.value)
     input.value = ''
   }
+
+  protected cook(input: HTMLInputElement): void {
+    this.session.add(input.value) // in case they typed but did not press Add
+    input.value = ''
+    void this.session.cook()
+  }
 }

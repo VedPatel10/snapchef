@@ -1,5 +1,6 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
+import { HttpError } from '../src/errors.ts'
 import { recipeSchema } from '../src/ai/types.ts'
 import { COOKBOOK, fromCookbook, sameIngredient } from '../src/demo/cookbook.ts'
 import { Samples } from '../src/demo/samples.ts'
@@ -23,13 +24,24 @@ describe('demo mode', () => {
     expect(res.body.recipes[0].title).toBe('Vegetable omelette')
   })
 
-  it('says clearly that it cannot read other photos', async () => {
-    const { app } = testApp({}, null, samples)
-    const { body } = await request(app)
+  it('refuses uploads without storing them', async () => {
+    const { app, storage } = testApp({}, null, samples)
+    const res = await request(app)
       .post('/api/photos')
       .attach('photo', await solidImage().jpeg().toBuffer(), 'a.jpg')
-    const res = await request(app).post(`/api/photos/${body.id}/ingredients`)
     expect(res.body.error.code).toBe('demo_only')
+    expect(await storage.exists('photos')).toBe(false)
+  })
+
+  it('uses saved recipes when the AI is down', async () => {
+    const chef = new FakeChef()
+    chef.suggestRecipes = async () => {
+      throw new HttpError(502, 'ai_unavailable', 'down')
+    }
+    const res = await request(testApp({}, chef).app)
+      .post('/api/recipes')
+      .send({ ingredients: ['egg'] })
+    expect(res.body.source).toBe('saved')
   })
 
   it('uses saved recipes when the daily AI limit is reached', async () => {

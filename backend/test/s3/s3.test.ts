@@ -33,7 +33,7 @@ describe('S3Storage', () => {
   })
 
   it('serves an uploaded photo through an expiring link', async () => {
-    const kitchen = new Kitchen({ chef: new FakeChef(), storage, dailyLimit: 1 })
+    const kitchen = new Kitchen({ chef: new FakeChef(), storage, dailyLimit: 1, visitorLimit: 1 })
     const app = createApp({ config: loadConfig({}), storage, kitchen, samples: new Samples([]) })
     const res = await request(app)
       .post('/api/photos')

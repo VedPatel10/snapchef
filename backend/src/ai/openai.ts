@@ -1,7 +1,7 @@
 import OpenAI from 'openai'
 import sharp from 'sharp'
 import { z } from 'zod'
-import { sameIngredient } from '../demo/cookbook.ts'
+import { sameName } from '../demo/cookbook.ts'
 import { HttpError } from '../errors.ts'
 import { ingredientsSchema, recipesSchema, type Chef, type Recipe } from './types.ts'
 
@@ -34,10 +34,10 @@ export class OpenAiChef implements Chef {
   readonly #reasoning: OpenAiOptions['reasoning']
 
   constructor({ apiKey, model, baseURL, reasoning }: OpenAiOptions) {
-    this.#client = new OpenAI({ apiKey, baseURL, timeout: 90_000, maxRetries: 1 })
+    this.#client = new OpenAI({ apiKey, baseURL, timeout: 90_000, maxRetries: 0 })
     this.#model = model
     this.#reasoning = reasoning
-    this.id = `${model}-v${PROMPT_VERSION}`
+    this.id = `${model}-${reasoning ?? 'default'}-v${PROMPT_VERSION}`
   }
 
   async findIngredients(photo: Buffer): Promise<string[]> {
@@ -63,10 +63,13 @@ export class OpenAiChef implements Chef {
       JSON.stringify(ingredients),
     )
     // small models often list food the cook already has as missing
-    const owned = (item: string) => ingredients.some((i) => sameIngredient(i, item))
+    const owned = (item: string) => ingredients.some((i) => sameName(i, item))
     return recipes.map((r) => ({
       ...r,
-      uses: [...new Set([...r.uses, ...r.missing.filter(owned)])],
+      uses: [
+        ...r.uses,
+        ...r.missing.filter((item) => owned(item) && !r.uses.some((u) => sameName(u, item))),
+      ],
       missing: r.missing.filter((item) => !owned(item)),
     }))
   }

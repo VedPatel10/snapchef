@@ -19,7 +19,14 @@ export function testApp(
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }))
   const config = loadConfig(env)
   const storage = new LocalStorage(dir)
-  const kitchen = chef && new Kitchen({ chef, storage, dailyLimit: config.AI_DAILY_LIMIT })
+  const kitchen =
+    chef &&
+    new Kitchen({
+      chef,
+      storage,
+      dailyLimit: config.AI_DAILY_LIMIT,
+      visitorLimit: config.AI_VISITOR_LIMIT,
+    })
   return { app: createApp({ config, storage, kitchen, samples }), storage, config, kitchen }
 }
 

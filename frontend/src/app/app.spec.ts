@@ -62,6 +62,10 @@ describe('App', () => {
     expect(text()).toContain('chives')
     expect(text()).toContain('not from AI')
 
+    session.add('ham')
+    expect(session.inUse()).toEqual(['egg', 'ham'])
+    session.toggle('ham')
+
     session.add('Rice, egg')
     await fixture.whenStable()
     expect(session.inUse()).toEqual(['egg', 'rice'])
@@ -78,6 +82,18 @@ describe('App', () => {
     )
     expect(text()).toContain('Only samples here.')
     expect(text()).toContain("Add anything that's missing")
+  })
+
+  it('uses text that was typed but not added', async () => {
+    session.typeInstead()
+    await fixture.whenStable()
+    await click('Find recipes')
+    expect(text()).toContain('Add at least one ingredient')
+    ;(fixture.nativeElement as HTMLElement).querySelector<HTMLInputElement>('#add')!.value = 'rice'
+    await click('Find recipes')
+    const request = http.expectOne('/api/recipes')
+    expect(request.request.body).toEqual({ ingredients: ['rice'] })
+    request.flush({ recipes: [], source: 'saved' })
   })
 
   it('ignores a late reply after starting over', async () => {
