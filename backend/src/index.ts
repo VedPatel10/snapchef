@@ -17,15 +17,18 @@ function createKitchen(config: Config, storage: Storage): Kitchen | null {
     if (!config.CLOUDFLARE_ACCOUNT_ID) {
       throw new Error('Set CLOUDFLARE_ACCOUNT_ID as well as CLOUDFLARE_API_TOKEN')
     }
-    chefs.push(
-      new OpenAiChef({
-        apiKey: config.CLOUDFLARE_API_TOKEN,
-        model: '@cf/google/gemma-4-26b-a4b-it',
-        baseURL: `https://api.cloudflare.com/client/v4/accounts/${config.CLOUDFLARE_ACCOUNT_ID}/ai/v1`,
-        // thinking made recipes take over 45 seconds
-        extra: { chat_template_kwargs: { enable_thinking: false } },
-      }),
-    )
+    const cloudflare = new OpenAiChef({
+      apiKey: config.CLOUDFLARE_API_TOKEN,
+      model: '@cf/google/gemma-4-26b-a4b-it',
+      baseURL: `https://api.cloudflare.com/client/v4/accounts/${config.CLOUDFLARE_ACCOUNT_ID}/ai/v1`,
+      // thinking made recipes take over 45 seconds
+      extra: { chat_template_kwargs: { enable_thinking: false } },
+      // answers take 2 to 12 seconds, or never come
+      timeoutMs: 20_000,
+      dailyLimit: config.CLOUDFLARE_DAILY_LIMIT,
+    })
+    // listed twice, because a second try usually works
+    chefs.push(cloudflare, cloudflare)
   }
   if (config.AI_API_KEY) {
     if (!config.AI_MODEL) throw new Error('Set AI_MODEL as well as AI_API_KEY')

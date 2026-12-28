@@ -8,8 +8,6 @@ import { ingredientsSchema, recipesSchema, type Chef, type Recipe } from './type
 
 const PROMPT_VERSION = 4
 const ANALYSIS_SIZE = 1024
-// recipes are longer, so they get more time
-const TIMEOUT_MS = { ingredients: 30_000, recipes: 45_000 }
 
 const FIND_PROMPT =
   'List the food ingredients you can clearly see in this photo. Use short, common, singular names such as "egg" ' +
@@ -31,20 +29,32 @@ export interface OpenAiOptions {
   reasoning?: 'none' | 'low' | 'medium' | 'high' | undefined
   // extra request fields that only this provider knows
   extra?: Record<string, unknown>
+  timeoutMs?: number
+  dailyLimit?: number
 }
 
 export class OpenAiChef implements Chef {
   readonly id: string
+  readonly dailyLimit: number | undefined
   readonly #client: OpenAI
   readonly #model: string
   readonly #reasoning: OpenAiOptions['reasoning']
   readonly #extra: Record<string, unknown>
 
-  constructor({ apiKey, model, baseURL, reasoning, extra = {} }: OpenAiOptions) {
-    this.#client = new OpenAI({ apiKey, baseURL, maxRetries: 0 })
+  constructor({
+    apiKey,
+    model,
+    baseURL,
+    reasoning,
+    extra = {},
+    timeoutMs = 45_000,
+    dailyLimit,
+  }: OpenAiOptions) {
+    this.#client = new OpenAI({ apiKey, baseURL, timeout: timeoutMs, maxRetries: 0 })
     this.#model = model
     this.#reasoning = reasoning
     this.#extra = extra
+    this.dailyLimit = dailyLimit
     this.id = `${model}-${reasoning ?? 'default'}-v${PROMPT_VERSION}`
   }
 
@@ -74,29 +84,26 @@ export class OpenAiChef implements Chef {
   }
 
   async #ask<T extends z.ZodType>(
-    name: keyof typeof TIMEOUT_MS,
+    name: string,
     schema: T,
     system: string,
     content: string | OpenAI.ChatCompletionContentPart[],
   ): Promise<z.infer<T>> {
     let text: string | null | undefined
     try {
-      const completion = await this.#client.chat.completions.create(
-        {
-          ...this.#extra,
-          model: this.#model,
-          reasoning_effort: this.#reasoning,
-          messages: [
-            { role: 'system', content: system },
-            { role: 'user', content },
-          ],
-          response_format: {
-            type: 'json_schema',
-            json_schema: { name, schema: z.toJSONSchema(schema, { io: 'input' }) },
-          },
+      const completion = await this.#client.chat.completions.create({
+        ...this.#extra,
+        model: this.#model,
+        reasoning_effort: this.#reasoning,
+        messages: [
+          { role: 'system', content: system },
+          { role: 'user', content },
+        ],
+        response_format: {
+          type: 'json_schema',
+          json_schema: { name, schema: z.toJSONSchema(schema, { io: 'input' }) },
         },
-        { timeout: TIMEOUT_MS[name] },
-      )
+      })
       text = completion.choices[0]?.message.content
     } catch (err) {
       console.error(`${this.#model} failed:`, err instanceof Error ? err.message : err)

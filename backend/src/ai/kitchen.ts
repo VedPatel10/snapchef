@@ -108,7 +108,7 @@ export class Kitchen {
       const key = `usage/${this.#today()}/${chef.id}.json`
       const saved = await this.#storage.get(key)
       const calls: number = saved ? JSON.parse(saved.toString()).calls : 0
-      if (calls >= this.#dailyLimit) {
+      if (calls >= (chef.dailyLimit ?? this.#dailyLimit)) {
         throw new HttpError(
           429,
           'daily_limit',

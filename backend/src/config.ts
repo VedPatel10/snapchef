@@ -10,6 +10,8 @@ const schema = z.object({
   // tried first when set, AI_* below is then the backup
   CLOUDFLARE_ACCOUNT_ID: z.string().min(1).optional(),
   CLOUDFLARE_API_TOKEN: z.string().min(1).optional(),
+  // recipes cost about 15 of the 10,000 free units per day
+  CLOUDFLARE_DAILY_LIMIT: z.coerce.number().int().min(0).default(300),
   // any OpenAI compatible API
   AI_API_KEY: z.string().min(1).optional(),
   AI_MODEL: z.string().min(1).optional(),

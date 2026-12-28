@@ -22,6 +22,8 @@ export type Recipe = z.infer<typeof recipeSchema>
 export interface Chef {
   // part of the cache key
   readonly id: string
+  // overrides the kitchen's daily limit
+  readonly dailyLimit?: number | undefined
   findIngredients(photo: Buffer): Promise<string[]>
   suggestRecipes(ingredients: string[]): Promise<Recipe[]>
 }

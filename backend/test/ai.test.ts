@@ -119,6 +119,15 @@ describe('backup AI', () => {
     expect([first.calls, other.calls]).toEqual([1, 1])
   })
 
+  it('lets an AI have its own daily limit', async () => {
+    class SmallChef extends OtherChef {
+      readonly dailyLimit = 0
+    }
+    const [small, backup] = [new SmallChef(), new FakeChef()]
+    await open([small, backup]).suggestRecipes(['egg'], 'a')
+    expect([small.calls, backup.calls]).toEqual([0, 1])
+  })
+
   it('reports the problem when every AI fails', async () => {
     await expect(open([new BrokenChef()]).suggestRecipes(['egg'], 'a')).rejects.toMatchObject({
       code: 'ai_busy',
