@@ -1,4 +1,28 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --page: #eef3ef;
+  --surface: #fff;
+  --ink: #17261f;
+  --muted: #566a60;
+  --leaf: #17402f;
+  --yolk: #f4b71e;
+  --line: #c9d6cd;
+  --error: #a5271b;
+  color-scheme: light;
+}
 
-html, body { height: 100%; }
-body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 'Bricolage Grotesque Variable', system-ui, sans-serif;
+}
+
+h1, h2, h3, p, ul { margin: 0; }
+h1, h2, h3 { font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
+ul { padding: 0; list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img { display: block; max-width: 100%; }
+:focus-visible { outline: 3px solid var(--yolk); outline-offset: 2px; box-shadow: 0 0 0 2px var(--leaf); }

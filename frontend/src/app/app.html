@@ -1,0 +1,97 @@
+<header class="bar">
+  <button class="brand" type="button" (click)="session.reset()">SnapChef</button>
+  @switch (session.server()) {
+    @case ('demo') { <span class="note">Demo: sample photos and saved recipes</span> }
+    @case ('waking') { <span class="note" role="status">The free server is waking up. This can take a minute.</span> }
+    @case ('offline') {
+      <span class="note" role="alert">Can't reach the server. <button class="link" type="button" (click)="session.connect()">Try again</button></span>
+    }
+  }
+</header>
+
+<main>
+  @if (!started()) {
+    <section class="intro">
+      <div>
+        <h1>What can you cook with that?</h1>
+        <p class="lead">Take a photo of the food you have. SnapChef lists the ingredients and finds recipes that use them.</p>
+        <button class="link" type="button" (click)="session.typeInstead()">Type ingredients instead</button>
+      </div>
+      <label class="drop" [class.over]="dragging()" (dragover)="dragOver($event)" (dragleave)="dragging.set(false)" (drop)="drop($event)">
+        <input type="file" accept="image/jpeg,image/png,image/webp" (change)="pick($event)" />
+        <span class="button">Choose a photo</span>
+        <span class="hint">or drop one here. JPEG, PNG or WebP, up to 10 MB.</span>
+      </label>
+    </section>
+    @if (session.error(); as error) { <p class="error" role="alert">{{ error }}</p> }
+
+    @if (session.samples().length) {
+      <section>
+        <h2>Or try one of these</h2>
+        <ul class="samples">
+          @for (sample of session.samples(); track sample.id) {
+            <li>
+              <button type="button" (click)="session.useSample(sample)">
+                <img [src]="sample.thumbnailUrl" alt="" width="480" height="320" />
+                {{ sample.name }}
+              </button>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else {
+    <section class="work" [class.no-photo]="!session.photo() && session.busy() !== 'uploading'">
+      @if (session.photo(); as photo) {
+        <img class="photo" [src]="photo.imageUrl" alt="Your ingredients" />
+      } @else if (session.busy() === 'uploading') {
+        <div class="photo empty"></div>
+      }
+      <div class="list">
+        <h1>Your ingredients</h1>
+        <p role="status" class="status">
+          @switch (session.busy()) {
+            @case ('uploading') { Uploading your photo… }
+            @case ('reading') { Looking for ingredients… }
+          }
+        </p>
+        @if (session.error(); as error) { <p class="error" role="alert">{{ error }}</p> }
+
+        @if (session.editing()) {
+          <ul class="chips">
+            @for (name of session.ingredients(); track name) {
+              <li>{{ name }}<button type="button" (click)="remove(name)" [attr.aria-label]="'Remove ' + name">×</button></li>
+            }
+          </ul>
+          <form (submit)="add($event, addInput)">
+            <label for="add">Add anything that's missing</label>
+            <div class="row">
+              <input #addInput id="add" type="text" maxlength="300" autocomplete="off" placeholder="rice, lemon" />
+              <button class="button quiet" type="submit">Add</button>
+            </div>
+          </form>
+          <button class="button" type="button" [disabled]="!session.ingredients().length || session.busy() !== null" (click)="session.cook()">
+            {{ session.busy() === 'cooking' ? 'Finding recipes…' : session.stale() ? 'Update recipes' : 'Find recipes' }}
+          </button>
+        }
+        <button class="link" type="button" (click)="session.reset()">Start over</button>
+      </div>
+    </section>
+
+    @if (session.recipes(); as recipes) {
+      <section aria-live="polite">
+        <h2>{{ recipes.length ? 'What you can make' : 'No matching recipes' }}</h2>
+        @if (!recipes.length) {
+          <p class="lead">None of the saved recipes use these ingredients. Add a few more and try again.</p>
+        } @else if (session.recipesSource() === 'saved') {
+          <p class="lead">These come from SnapChef's saved recipes, not from AI.</p>
+        } @else {
+          <p class="lead">Written by AI. Check cooking times and allergens before you eat.</p>
+        }
+        <div class="recipes">
+          @for (recipe of recipes; track recipe.title) { <app-recipe-card [recipe]="recipe" /> }
+        </div>
+      </section>
+    }
+  }
+</main>
