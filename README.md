@@ -1,2 +1,69 @@
-# snapchef
-Take photos of your ingredients and get ideas on what to make
+# SnapChef
+
+Take a photo of the food you have, and get recipes that use it.
+
+![SnapChef showing ingredients found in a photo and three matching recipes](docs/recipes.png)
+
+I started SnapChef as a small prototype in late 2024 and rebuilt it from scratch in December 2026.
+
+## Try it
+
+You need Node 24. No accounts or keys are required.
+
+```sh
+npm ci --prefix backend && npm ci --prefix frontend
+npm run dev --prefix backend     # API on http://localhost:3000
+npm start --prefix frontend      # app on http://localhost:4200 (second terminal)
+```
+
+Without an AI key, SnapChef runs in **demo mode**: four sample photos with ingredients labelled by hand, and a small set of saved recipes. To read your own photos, copy `backend/.env.example` to `backend/.env` and add a key and model.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Angular app] -->|photo| B[Express API]
+  B -->|check, strip metadata, make thumbnail| C[(S3 or local disk)]
+  A -->|find ingredients| B
+  B -->|1024 px copy| D[Vision model]
+  A -->|edited ingredient list| B
+  B -->|list| D
+  D -->|JSON, checked again by the API| B
+```
+
+- **Frontend:** Angular 22 with signals
+- **API:** Node 24, Express 5, TypeScript, Zod, sharp
+- **Storage:** S3 with a private bucket and links that expire, or local disk
+- **AI:** any service that accepts OpenAI-style requests, through the OpenAI SDK
+
+## Design choices
+
+- **People can correct the AI.** Ingredients are shown as an editable list before any recipes are made, because one wrong guess ruins every recipe.
+- **AI replies are not trusted.** The request includes a JSON schema, and the API validates the reply again before using it.
+- **The same photo is analysed once.** Photos are identified by a hash of their contents. Results are cached by photo, or by sorted ingredient list, and identical requests made at the same time share one AI call.
+- **AI use has a daily limit.** The count is kept in storage, so a server restart does not reset it. After the limit, the app uses saved recipes and says so.
+- **Uploads are checked by content, not file name.** Re-encoding every photo also removes metadata such as GPS location.
+
+**Known limits:** the daily count is exact for one server only. Several servers would need an atomic counter, such as one in Redis. There are no user accounts.
+
+## Measurements
+
+Measured on an Apple M4 laptop. Raw results are in [`bench/results`](bench/results), and the scripts are in [`bench`](bench).
+
+- **Photo upload:** 30 uploads per second with 4 clients, using a 3.1 MB, 12-megapixel test image. Each one is checked, re-encoded and thumbnailed. Median time was 131 ms.
+- **Thumbnails:** three photos of 2.2 to 4.1 MB took 1.9 to 3.4 seconds to load in Chrome on a simulated 10 Mbps connection. Their thumbnails took about 0.1 seconds.
+
+These use local storage and do not include AI response time.
+
+## Tests
+
+```sh
+npm test --prefix backend                       # API and AI error handling
+npm test --prefix frontend -- --watch=false     # components
+npm run build --prefix backend && npm run build --prefix frontend
+npm ci --prefix e2e && npm test --prefix e2e    # full flow in Chrome, with accessibility checks
+```
+
+The S3 tests run against a free local server: start `uvx --from 'moto[server]' moto_server -p 5555`, then run `npm run test:s3 --prefix backend`.
+
+Sample photos are CC0. See the [credits](backend/samples/CREDITS.md).
