@@ -1,6 +1,5 @@
 import type { Recipe } from '../ai/types.ts'
 import { sameIngredient } from '../names.ts'
-import { useFirst } from '../shelf-life.ts'
 
 interface SavedRecipe {
   title: string
@@ -10,9 +9,6 @@ interface SavedRecipe {
   steps: string[]
 }
 
-// fewer things to buy is better, and so is using food that spoils fast
-const rank = (r: Recipe) => r.missing.length - useFirst(r.uses).length
-
 export function fromCookbook(have: string[]): Recipe[] {
   return COOKBOOK.map(({ ingredients, ...recipe }) => {
     const uses = ingredients.filter((i) => have.some((h) => sameIngredient(h, i)))
@@ -20,7 +16,7 @@ export function fromCookbook(have: string[]): Recipe[] {
     return { ...recipe, uses, missing }
   })
     .filter((r) => r.uses.length > 0)
-    .sort((a, b) => rank(a) - rank(b) || b.uses.length - a.uses.length)
+    .sort((a, b) => a.missing.length - b.missing.length || b.uses.length - a.uses.length)
     .slice(0, 3)
 }
 

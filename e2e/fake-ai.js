@@ -1,7 +1,13 @@
 import { createServer } from 'node:http'
 
 const replies = {
-  ingredients: { ingredients: ['Egg', 'tomato'] },
+  ingredients: {
+    items: [
+      { looks: 'brown eggs', foods: ['Egg'], kind: 'main' },
+      { looks: 'round and red', foods: ['tomato'], kind: 'main' },
+      { looks: 'red package', foods: ['meat'], kind: 'main' },
+    ],
+  },
   recipes: {
     recipes: [
       {

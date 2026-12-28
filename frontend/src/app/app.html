@@ -71,6 +71,15 @@
           <p class="red" role="alert">{{ error }}</p>
         }
         @if (session.editing()) {
+          @for (question of session.questions(); track question) {
+            <fieldset class="ask">
+              <legend>What is this? {{ question.looks }}</legend>
+              @for (food of question.options; track food) {
+                <button type="button" (click)="session.answer(question, food)">{{ food }}</button>
+              }
+              <button type="button" (click)="session.answer(question)">none of these</button>
+            </fieldset>
+          }
           @if (session.ingredients().length) {
             <p class="red">Tap to cross out anything you don't have</p>
           }

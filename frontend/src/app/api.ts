@@ -14,6 +14,18 @@ export interface Sample extends Photo {
   name: string
 }
 
+export interface Question {
+  looks: string
+  options: string[]
+}
+
+export interface Found {
+  ingredients: string[]
+  extras: string[]
+  questions: Question[]
+  source: Source
+}
+
 export interface Recipe {
   title: string
   description: string
@@ -42,17 +54,12 @@ export class Api {
   }
 
   ingredients(photoId: string) {
-    return this.#send(
-      this.#http.post<{ ingredients: string[]; useFirst: string[]; source: Source }>(
-        `/api/photos/${photoId}/ingredients`,
-        null,
-      ),
-    )
+    return this.#send(this.#http.post<Found>(`/api/photos/${photoId}/ingredients`, null))
   }
 
   recipes(ingredients: string[]) {
     return this.#send(
-      this.#http.post<{ recipes: Recipe[]; useFirst: string[]; source: Source }>('/api/recipes', {
+      this.#http.post<{ recipes: Recipe[]; source: Source }>('/api/recipes', {
         ingredients,
       }),
     )

@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { HttpError } from '../errors.ts'
 import type { Storage } from '../storage/types.ts'
-import type { Chef, Recipe } from './types.ts'
+import type { Chef, Found, Recipe } from './types.ts'
 
 export interface KitchenOptions {
   // tried in order until one answers
@@ -38,7 +38,7 @@ export class Kitchen {
     this.#now = now
   }
 
-  findIngredients(photoId: string, photo: Buffer, visitor: string): Promise<string[]> {
+  findIngredients(photoId: string, photo: Buffer, visitor: string): Promise<Found> {
     return this.#ask(`ingredients/${photoId}`, visitor, (chef) => chef.findIngredients(photo))
   }
 

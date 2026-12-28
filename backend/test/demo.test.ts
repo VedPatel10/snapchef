@@ -19,7 +19,8 @@ describe('demo mode', () => {
     const found = await request(app).post(`/api/photos/${id}/ingredients`)
     expect(found.body).toEqual({
       ingredients: ['egg', 'tomato'],
-      useFirst: expect.any(Array),
+      extras: [],
+      questions: [],
       source: 'saved',
     })
     const res = await request(app)

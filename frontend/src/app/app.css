@@ -222,6 +222,24 @@ main {
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
+.ask {
+  margin: 0 0 1rem;
+  padding: 0.6rem 0.8rem 0.8rem;
+  border: 2px dashed;
+}
+.ask legend {
+  padding: 0 0.3rem;
+}
+.ask button {
+  min-height: 2.75rem;
+  margin: 0.3rem 0.4rem 0 0;
+  padding: 0 0.7rem;
+  border: 2px solid;
+  background: none;
+}
+.ask button:hover {
+  background: #ffe680;
+}
 .order .link {
   display: block;
   margin-top: 1rem;

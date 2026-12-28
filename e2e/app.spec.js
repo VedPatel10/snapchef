@@ -18,6 +18,9 @@ test('uploads a photo and gets AI recipes', async ({ page }) => {
     buffer: await page.screenshot(),
   })
   await expect(page.getByRole('listitem').filter({ hasText: 'tomato' })).toBeVisible()
+  await expectAccessible(page)
+  await page.getByRole('button', { name: 'ground beef' }).click()
+  await expect(page.getByRole('listitem').filter({ hasText: 'ground beef' })).toBeVisible()
   await page.getByRole('button', { name: 'Find recipes' }).click()
   await expect(page.getByRole('heading', { name: 'Test kitchen eggs' })).toBeVisible()
   await expect(page.getByText('Written by AI')).toBeVisible()

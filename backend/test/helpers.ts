@@ -36,7 +36,7 @@ export class FakeChef implements Chef {
 
   async findIngredients() {
     this.calls++
-    return ['egg', 'spinach']
+    return { ingredients: ['egg', 'spinach'], extras: [], questions: [] }
   }
 
   async suggestRecipes(ingredients: string[]) {

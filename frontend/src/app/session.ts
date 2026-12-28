@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core'
-import { Api, Photo, Recipe, Sample, Source } from './api'
+import { Api, Photo, Question, Recipe, Sample, Source } from './api'
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const MAX_BYTES = 10 * 1024 * 1024
@@ -18,7 +18,8 @@ export class Session {
   readonly samples = signal<Sample[]>([])
   readonly photo = signal<Photo | null>(null)
   readonly ingredients = signal<string[]>([])
-  readonly #useFirst = signal<string[]>([])
+  readonly #extras = signal<string[]>([])
+  readonly questions = signal<Question[]>([])
   readonly crossedOut = signal<string[]>([])
   readonly recipes = signal<Recipe[] | null>(null)
   readonly recipesSource = signal<Source>('ai')
@@ -28,11 +29,11 @@ export class Session {
   readonly #cookedWith = signal('')
 
   readonly groups = computed(() => {
-    const first = this.#useFirst().filter((i) => this.ingredients().includes(i))
-    const rest = this.ingredients().filter((i) => !first.includes(i))
+    const extras = this.ingredients().filter((i) => this.#extras().includes(i))
+    const main = this.ingredients().filter((i) => !extras.includes(i))
     return [
-      { title: 'Use first', items: first },
-      { title: first.length ? 'Then' : '', items: rest },
+      { title: '', items: main },
+      { title: 'Sauces and drinks', items: extras },
     ].filter((g) => g.items.length)
   })
   readonly inUse = computed(() => this.ingredients().filter((i) => !this.crossedOut().includes(i)))
@@ -73,9 +74,10 @@ export class Session {
     const found = await this.#step('reading', () => this.#api.ingredients(photo.id))
     if (!found) return
     this.ingredients.set(found.ingredients)
-    this.#useFirst.set(found.useFirst)
+    this.#extras.set(found.extras)
+    this.questions.set(found.questions)
     this.editing.set(true)
-    if (!found.ingredients.length)
+    if (!found.ingredients.length && !found.questions.length)
       this.error.set(
         'No food was found in this photo. Add ingredients below, or try another photo.',
       )
@@ -89,6 +91,12 @@ export class Session {
     this.ingredients.update((list) => [...new Set([...list, ...names])].slice(0, MAX_INGREDIENTS))
     this.crossedOut.update((list) => list.filter((i) => !names.includes(i)))
     this.error.set(null)
+  }
+
+  // no food means none of the options fit
+  answer(question: Question, food?: string): void {
+    this.questions.update((list) => list.filter((q) => q !== question))
+    if (food) this.add(food)
   }
 
   toggle(name: string): void {
@@ -110,7 +118,6 @@ export class Session {
     if (!result) return
     this.recipesSource.set(result.source)
     this.recipes.set(result.recipes)
-    this.#useFirst.set([...new Set([...this.#useFirst(), ...result.useFirst])])
     this.#cookedWith.set(ingredients.join())
   }
 
@@ -118,7 +125,8 @@ export class Session {
     this.#run++
     this.photo.set(null)
     this.ingredients.set([])
-    this.#useFirst.set([])
+    this.#extras.set([])
+    this.questions.set([])
     this.crossedOut.set([])
     this.recipes.set(null)
     this.busy.set(null)

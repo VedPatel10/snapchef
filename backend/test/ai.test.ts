@@ -178,17 +178,31 @@ describe('OpenAiChef', () => {
     }
   }
 
-  it('sends the photo with a JSON schema and cleans up the names', async () => {
-    const { chef, requests } = await chefWith({
-      content: '{"ingredients":[" Egg ","egg","Spinach"]}',
+  it('sends the photo with a JSON schema and sorts the answer', async () => {
+    const item = (looks: string, foods: string[], kind = 'main') => ({ looks, foods, kind })
+    const items = [
+      item('jar', ['jam'], 'extra'),
+      item('carton', [' Egg ']),
+      item('brown eggs', ['egg']),
+      item('red bottle', ['ketchup', 'hot sauce'], 'extra'),
+      item('red package', ['Meat']),
+      item('pink package', ['meat']),
+      item('green pack', ['cucumber', 'zucchini']),
+      item('dark box', []),
+      item('bag', ['vegetable']),
+    ]
+    const { chef, requests } = await chefWith({ content: JSON.stringify({ items }) })
+    expect(await chef.findIngredients(await solidImage().jpeg().toBuffer())).toEqual({
+      ingredients: ['egg', 'jam'],
+      extras: ['jam'],
+      questions: [
+        { looks: 'red package', options: ['ground beef', 'steak', 'pork', 'chicken'] },
+        { looks: 'green pack', options: ['cucumber', 'zucchini'] },
+      ],
     })
-    expect(await chef.findIngredients(await solidImage().jpeg().toBuffer())).toEqual([
-      'egg',
-      'spinach',
-    ])
     expect(requests[0].messages[1].content[0].image_url.url).toMatch(/^data:image\/jpeg;base64,/)
     expect(requests[0].reasoning_effort).toBe('none')
-    expect(requests[0].response_format.json_schema.schema.properties.ingredients.type).toBe('array')
+    expect(requests[0].response_format.json_schema.schema.properties.items.type).toBe('array')
   })
 
   it('returns validated recipes', async () => {
