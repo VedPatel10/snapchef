@@ -191,7 +191,7 @@ describe('OpenAiChef', () => {
     const wrong = { ...recipe, uses: ['egg'], missing: ['Eggs', 'coconut milk', 'Rice'] }
     const { chef } = await chefWith({ content: JSON.stringify({ recipes: [wrong] }) })
     const [fixed] = await chef.suggestRecipes(['egg', 'coconut', 'rice'])
-    expect(fixed).toMatchObject({ uses: ['egg', 'Rice'], missing: ['coconut milk'] })
+    expect(fixed).toMatchObject({ uses: ['egg', 'rice'], missing: ['coconut milk'] })
   })
 
   it.each([

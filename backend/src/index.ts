@@ -22,6 +22,8 @@ function createKitchen(config: Config, storage: Storage): Kitchen | null {
         apiKey: config.CLOUDFLARE_API_TOKEN,
         model: '@cf/google/gemma-4-26b-a4b-it',
         baseURL: `https://api.cloudflare.com/client/v4/accounts/${config.CLOUDFLARE_ACCOUNT_ID}/ai/v1`,
+        // thinking made recipes take over 45 seconds
+        extra: { chat_template_kwargs: { enable_thinking: false } },
       }),
     )
   }

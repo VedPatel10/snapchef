@@ -1,5 +1,15 @@
-export const words = (name: string) =>
-  name
+// other names for the same food
+const ALIASES: [RegExp, string][] = [
+  [/\b(scallion|green onion)\b/g, 'spring onion'],
+  [/\bcoriander\b/g, 'cilantro'],
+  [/\bprawn\b/g, 'shrimp'],
+  [/\baubergine\b/g, 'eggplant'],
+  [/\bcourgette\b/g, 'zucchini'],
+  [/\bcapsicum\b/g, 'bell pepper'],
+]
+
+export function words(name: string): string[] {
+  const singular = name
     .toLowerCase()
     .split(/[^a-z]+/)
     .filter(Boolean)
@@ -9,6 +19,11 @@ export const words = (name: string) =>
         .replace(/(o|ch|sh)es$/, '$1')
         .replace(/(?<=..)s$/, ''),
     )
+    .join(' ')
+  return ALIASES.reduce((text, [alias, food]) => text.replace(alias, food), singular)
+    .split(' ')
+    .filter(Boolean)
+}
 
 // stricter: "eggs" is "egg" but "coconut" is not "coconut milk"
 export function sameName(a: string, b: string): boolean {

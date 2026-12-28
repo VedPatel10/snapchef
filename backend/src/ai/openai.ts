@@ -1,12 +1,12 @@
 import OpenAI from 'openai'
 import sharp from 'sharp'
 import { z } from 'zod'
-import { sameName } from '../names.ts'
 import { HttpError } from '../errors.ts'
 import { useFirst } from '../shelf-life.ts'
+import { checkRecipe } from './check.ts'
 import { ingredientsSchema, recipesSchema, type Chef, type Recipe } from './types.ts'
 
-const PROMPT_VERSION = 3
+const PROMPT_VERSION = 4
 const ANALYSIS_SIZE = 1024
 // recipes are longer, so they get more time
 const TIMEOUT_MS = { ingredients: 30_000, recipes: 45_000 }
@@ -29,6 +29,8 @@ export interface OpenAiOptions {
   model: string
   baseURL?: string | undefined
   reasoning?: 'none' | 'low' | 'medium' | 'high' | undefined
+  // extra request fields that only this provider knows
+  extra?: Record<string, unknown>
 }
 
 export class OpenAiChef implements Chef {
@@ -36,11 +38,13 @@ export class OpenAiChef implements Chef {
   readonly #client: OpenAI
   readonly #model: string
   readonly #reasoning: OpenAiOptions['reasoning']
+  readonly #extra: Record<string, unknown>
 
-  constructor({ apiKey, model, baseURL, reasoning }: OpenAiOptions) {
+  constructor({ apiKey, model, baseURL, reasoning, extra = {} }: OpenAiOptions) {
     this.#client = new OpenAI({ apiKey, baseURL, maxRetries: 0 })
     this.#model = model
     this.#reasoning = reasoning
+    this.#extra = extra
     this.id = `${model}-${reasoning ?? 'default'}-v${PROMPT_VERSION}`
   }
 
@@ -66,16 +70,7 @@ export class OpenAiChef implements Chef {
       RECIPE_PROMPT,
       JSON.stringify({ ingredients, useFirst: useFirst(ingredients) }),
     )
-    // small models often list food the cook already has as missing
-    const owned = (item: string) => ingredients.some((i) => sameName(i, item))
-    return recipes.map((r) => ({
-      ...r,
-      uses: [
-        ...r.uses,
-        ...r.missing.filter((item) => owned(item) && !r.uses.some((u) => sameName(u, item))),
-      ],
-      missing: r.missing.filter((item) => !owned(item)),
-    }))
+    return recipes.map((recipe) => checkRecipe(recipe, ingredients))
   }
 
   async #ask<T extends z.ZodType>(
@@ -88,6 +83,7 @@ export class OpenAiChef implements Chef {
     try {
       const completion = await this.#client.chat.completions.create(
         {
+          ...this.#extra,
           model: this.#model,
           reasoning_effort: this.#reasoning,
           messages: [

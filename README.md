@@ -57,6 +57,7 @@ flowchart LR
 - **Food that spoils fast comes first.** The order comes from a small table based on the [NDSU storage guide](https://www.ndsu.edu/agriculture/extension/publications/food-storage-guide-answers-question), not from the AI. A photo cannot show how old food is, so the app never gives a date or says food is safe.
 - **AI replies are not trusted.** The request includes a JSON schema, and the API validates the reply again before using it.
 - **The same photo is analysed once.** Photos are identified by a hash of their contents. Results are cached by photo, or by sorted ingredient list, and identical requests made at the same time share one AI call.
+- **Recipes are checked by code.** The API looks for food in the steps that is not on the ticket and adds it, marked as something to buy if you do not have it.
 - **There is a backup AI.** Free models are often busy, so the API can try Cloudflare first, then a second provider, then saved recipes.
 - **AI use has a daily limit,** per model and per visitor, so one person cannot use it all. The overall count is kept in storage, so it survives a restart unless the host wipes its disk. When the AI is over its limit or down, the app uses saved recipes and says so.
 - **Photos are deleted after a day.** On disk the server does this. On S3, add a lifecycle rule that expires `photos/` after 1 day.

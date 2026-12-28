@@ -170,7 +170,7 @@ export const COOKBOOK: SavedRecipe[] = [
     title: 'Salmon rice bowl',
     description: 'Flaked salmon with quick pickled onion.',
     minutes: 30,
-    ingredients: ['salmon', 'red onion', 'rice', 'cucumber', 'soy sauce'],
+    ingredients: ['salmon', 'red onion', 'rice', 'cucumber', 'soy sauce', 'vinegar'],
     steps: [
       'Cook the rice. Cover sliced onion with vinegar and a pinch of salt.',
       'Roast the salmon at 200°C (400°F) for 12 minutes, until it reaches 63°C (145°F) inside.',
