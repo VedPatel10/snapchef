@@ -2,6 +2,7 @@ import OpenAI from 'openai'
 import sharp, { type Region } from 'sharp'
 import { z } from 'zod'
 import { HttpError } from '../errors.ts'
+import { takeTurn } from '../images.ts'
 import { checkRecipe } from './check.ts'
 import {
   foundSchema,
@@ -100,11 +101,13 @@ async function toImage(
   photo: Buffer,
   part: Region,
 ): Promise<OpenAI.ChatCompletionContentPartImage> {
-  const small = await sharp(photo)
-    .extract(part)
-    .resize(ANALYSIS_SIZE, ANALYSIS_SIZE, { fit: 'inside', withoutEnlargement: true })
-    .jpeg({ quality: 80 })
-    .toBuffer()
+  const small = await takeTurn(() =>
+    sharp(photo)
+      .extract(part)
+      .resize(ANALYSIS_SIZE, ANALYSIS_SIZE, { fit: 'inside', withoutEnlargement: true })
+      .jpeg({ quality: 80 })
+      .toBuffer(),
+  )
   return {
     type: 'image_url',
     image_url: { url: `data:image/jpeg;base64,${small.toString('base64')}` },
