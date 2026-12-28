@@ -14,7 +14,7 @@ export function testApp(env: Record<string, string> = {}, chef: Chef | null = ne
   const dir = mkdtempSync(join(tmpdir(), 'snapchef-test-'));
   onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
   const config = loadConfig(env);
-  const storage = new LocalStorage(dir, config.PUBLIC_URL);
+  const storage = new LocalStorage(dir);
   const kitchen = chef && new Kitchen({ chef, storage, dailyLimit: config.AI_DAILY_LIMIT });
   return { app: createApp({ config, storage, kitchen, samples }), storage, config, kitchen };
 }

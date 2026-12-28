@@ -7,11 +7,9 @@ const isMissing = (err: unknown) => (err as NodeJS.ErrnoException).code === 'ENO
 
 export class LocalStorage implements Storage {
   readonly root: string;
-  readonly #baseUrl: string;
 
-  constructor(root: string, baseUrl: string) {
+  constructor(root: string) {
     this.root = resolve(root);
-    this.#baseUrl = baseUrl.replace(/\/$/, '');
   }
 
   #path(key: string): string {
@@ -49,6 +47,6 @@ export class LocalStorage implements Storage {
   }
 
   async url(key: string): Promise<string> {
-    return `${this.#baseUrl}/files/${key}`;
+    return `/files/${key}`;
   }
 }

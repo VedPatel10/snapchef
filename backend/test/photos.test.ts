@@ -4,8 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { MAX_UPLOAD_BYTES } from '../src/photos.ts';
 import { solidImage, testApp } from './helpers.ts';
 
-const path = (url: string) => new URL(url).pathname;
-
 describe('POST /api/photos', () => {
   it('stores the photo with a small WebP thumbnail that can be loaded', async () => {
     const { app } = testApp();
@@ -13,10 +11,10 @@ describe('POST /api/photos', () => {
     expect(res.status).toBe(201);
     expect(res.body.id).toMatch(/^[a-f0-9]{64}$/);
 
-    const thumb = await request(app).get(path(res.body.thumbnailUrl)).buffer().parse(binary);
+    const thumb = await request(app).get(res.body.thumbnailUrl).buffer().parse(binary);
     expect(thumb.headers['content-type']).toBe('image/webp');
     expect(await sharp(thumb.body).metadata()).toMatchObject({ format: 'webp', width: 480, height: 320 });
-    expect((await request(app).get(path(res.body.imageUrl))).status).toBe(200);
+    expect((await request(app).get(res.body.imageUrl)).status).toBe(200);
   });
 
   it('returns the same id when the same photo is uploaded again', async () => {

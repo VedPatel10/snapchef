@@ -1,5 +1,4 @@
 import { join } from 'node:path';
-import cors from 'cors';
 import express from 'express';
 import { rateLimit } from 'express-rate-limit';
 import type { Kitchen } from './ai/kitchen.ts';
@@ -23,7 +22,6 @@ export function createApp({ config, storage, kitchen, samples }: AppDeps) {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.TRUST_PROXY_HOPS);
-  app.use(cors({ origin: config.CORS_ORIGIN }));
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', mode: kitchen ? 'live' : 'demo' });
@@ -51,6 +49,8 @@ export function createApp({ config, storage, kitchen, samples }: AppDeps) {
   if (storage instanceof LocalStorage) {
     app.use('/files/photos', express.static(join(storage.root, 'photos'), { immutable: true, maxAge: '1y', index: false }));
   }
+
+  if (config.STATIC_DIR) app.use(express.static(config.STATIC_DIR));
 
   app.use(notFound);
   app.use(errorHandler);
