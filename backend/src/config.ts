@@ -11,6 +11,7 @@ const schema = z.object({
   AI_API_KEY: z.string().min(1).optional(),
   AI_MODEL: z.string().min(1).optional(),
   AI_BASE_URL: z.url().optional(),
+  AI_REASONING: z.enum(['none', 'low', 'medium', 'high']).optional(),
   AI_DAILY_LIMIT: z.coerce.number().int().min(0).default(50),
   // built frontend, only needed in production
   STATIC_DIR: z.string().min(1).optional(),

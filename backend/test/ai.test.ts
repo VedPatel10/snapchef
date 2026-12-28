@@ -106,7 +106,12 @@ describe('OpenAiChef', () => {
     onTestFinished(() => void server.close())
     const { port } = server.address() as AddressInfo
     return {
-      chef: new OpenAiChef({ apiKey: 'test', model: 'm', baseURL: `http://127.0.0.1:${port}` }),
+      chef: new OpenAiChef({
+        apiKey: 'test',
+        model: 'm',
+        reasoning: 'none',
+        baseURL: `http://127.0.0.1:${port}`,
+      }),
       requests,
     }
   }
@@ -120,12 +125,20 @@ describe('OpenAiChef', () => {
       'spinach',
     ])
     expect(requests[0].messages[1].content[0].image_url.url).toMatch(/^data:image\/jpeg;base64,/)
+    expect(requests[0].reasoning_effort).toBe('none')
     expect(requests[0].response_format.json_schema.schema.properties.ingredients.type).toBe('array')
   })
 
   it('returns validated recipes', async () => {
     const { chef } = await chefWith({ content: JSON.stringify({ recipes: [recipe] }) })
     expect(await chef.suggestRecipes(['egg'])).toEqual([recipe])
+  })
+
+  it('never tells the cook to buy something they have', async () => {
+    const wrong = { ...recipe, missing: ['Eggs', 'bread'] }
+    const { chef } = await chefWith({ content: JSON.stringify({ recipes: [wrong] }) })
+    const [fixed] = await chef.suggestRecipes(['egg'])
+    expect(fixed!.missing).toEqual(['bread'])
   })
 
   it.each([

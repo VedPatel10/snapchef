@@ -14,6 +14,7 @@ function createKitchen(config: Config, storage: Storage): Kitchen | null {
     apiKey: config.AI_API_KEY,
     model: config.AI_MODEL,
     baseURL: config.AI_BASE_URL,
+    reasoning: config.AI_REASONING,
   })
   return new Kitchen({ chef, storage, dailyLimit: config.AI_DAILY_LIMIT })
 }

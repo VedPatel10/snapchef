@@ -18,6 +18,19 @@ npm start --prefix frontend      # app on http://localhost:4200 (second terminal
 
 Without an AI key, SnapChef runs in **demo mode**: four sample photos with ingredients labelled by hand, and a small set of saved recipes. To read your own photos, copy `backend/.env.example` to `backend/.env` and add a key and model.
 
+### Run the AI on your own computer
+
+With [Ollama](https://ollama.com), photos never leave your machine and there is no usage limit. Run `ollama pull qwen3.5:9b`, then put this in `backend/.env`:
+
+```sh
+AI_API_KEY=ollama
+AI_MODEL=qwen3.5:9b
+AI_BASE_URL=http://localhost:11434/v1
+AI_REASONING=none
+```
+
+On an M4 MacBook with 24 GB of memory, a photo takes about 6 seconds and three recipes take about 22. Leave reasoning off: with it on, the model was still thinking after 30 seconds.
+
 ## How it works
 
 ```mermaid
