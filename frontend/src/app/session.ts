@@ -18,6 +18,7 @@ export class Session {
   readonly samples = signal<Sample[]>([])
   readonly photo = signal<Photo | null>(null)
   readonly ingredients = signal<string[]>([])
+  readonly #useFirst = signal<string[]>([])
   readonly crossedOut = signal<string[]>([])
   readonly recipes = signal<Recipe[] | null>(null)
   readonly recipesSource = signal<Source>('ai')
@@ -26,6 +27,14 @@ export class Session {
   readonly editing = signal(false)
   readonly #cookedWith = signal('')
 
+  readonly groups = computed(() => {
+    const first = this.#useFirst().filter((i) => this.ingredients().includes(i))
+    const rest = this.ingredients().filter((i) => !first.includes(i))
+    return [
+      { title: 'Use first', items: first },
+      { title: first.length ? 'Then' : '', items: rest },
+    ].filter((g) => g.items.length)
+  })
   readonly inUse = computed(() => this.ingredients().filter((i) => !this.crossedOut().includes(i)))
   readonly stale = computed(
     () => this.recipes() !== null && this.#cookedWith() !== this.inUse().join(),
@@ -64,6 +73,7 @@ export class Session {
     const found = await this.#step('reading', () => this.#api.ingredients(photo.id))
     if (!found) return
     this.ingredients.set(found.ingredients)
+    this.#useFirst.set(found.useFirst)
     this.editing.set(true)
     if (!found.ingredients.length)
       this.error.set(
@@ -100,6 +110,7 @@ export class Session {
     if (!result) return
     this.recipesSource.set(result.source)
     this.recipes.set(result.recipes)
+    this.#useFirst.set([...new Set([...this.#useFirst(), ...result.useFirst])])
     this.#cookedWith.set(ingredients.join())
   }
 
@@ -107,6 +118,7 @@ export class Session {
     this.#run++
     this.photo.set(null)
     this.ingredients.set([])
+    this.#useFirst.set([])
     this.crossedOut.set([])
     this.recipes.set(null)
     this.busy.set(null)

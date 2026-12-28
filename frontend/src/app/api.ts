@@ -43,7 +43,7 @@ export class Api {
 
   ingredients(photoId: string) {
     return this.#send(
-      this.#http.post<{ ingredients: string[]; source: Source }>(
+      this.#http.post<{ ingredients: string[]; useFirst: string[]; source: Source }>(
         `/api/photos/${photoId}/ingredients`,
         null,
       ),
@@ -52,7 +52,9 @@ export class Api {
 
   recipes(ingredients: string[]) {
     return this.#send(
-      this.#http.post<{ recipes: Recipe[]; source: Source }>('/api/recipes', { ingredients }),
+      this.#http.post<{ recipes: Recipe[]; useFirst: string[]; source: Source }>('/api/recipes', {
+        ingredients,
+      }),
     )
   }
 

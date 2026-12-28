@@ -166,6 +166,10 @@ main {
 .status:empty {
   display: none;
 }
+.when {
+  margin-top: 1rem;
+  font-size: 1.5rem;
+}
 .lines {
   margin: 0.5rem 0 1.2rem;
 }

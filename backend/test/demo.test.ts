@@ -2,7 +2,8 @@ import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { HttpError } from '../src/errors.ts'
 import { recipeSchema } from '../src/ai/types.ts'
-import { COOKBOOK, fromCookbook, sameIngredient } from '../src/demo/cookbook.ts'
+import { COOKBOOK, fromCookbook } from '../src/demo/cookbook.ts'
+import { sameIngredient } from '../src/names.ts'
 import { Samples } from '../src/demo/samples.ts'
 import { FakeChef, solidImage, testApp } from './helpers.ts'
 
@@ -16,7 +17,11 @@ describe('demo mode', () => {
     const list = await request(app).get('/api/samples')
     expect(list.body.samples[0]).toMatchObject({ id, name: 'Eggs' })
     const found = await request(app).post(`/api/photos/${id}/ingredients`)
-    expect(found.body).toEqual({ ingredients: ['egg', 'tomato'], source: 'saved' })
+    expect(found.body).toEqual({
+      ingredients: ['egg', 'tomato'],
+      useFirst: expect.any(Array),
+      source: 'saved',
+    })
     const res = await request(app)
       .post('/api/recipes')
       .send({ ingredients: found.body.ingredients })

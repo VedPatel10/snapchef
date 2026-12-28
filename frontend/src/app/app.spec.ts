@@ -50,12 +50,17 @@ describe('App', () => {
   it('goes from a sample photo to recipes', async () => {
     expect(text()).toContain('Demo')
     await click('Eggs')
-    await reply('/api/photos/s1/ingredients', { ingredients: ['egg', 'ham'], source: 'saved' })
+    await reply('/api/photos/s1/ingredients', {
+      ingredients: ['egg', 'ham'],
+      useFirst: ['ham'],
+      source: 'saved',
+    })
+    expect(text()).toMatch(/Use first\s*ham\s*Then\s*egg/)
     await click('Cross out ham')
     await click('Find recipes')
     const request = http.expectOne('/api/recipes')
     expect(request.request.body).toEqual({ ingredients: ['egg'] })
-    request.flush({ recipes: [recipe], source: 'saved' })
+    request.flush({ recipes: [recipe], useFirst: [], source: 'saved' })
     await new Promise((done) => setTimeout(done))
     await fixture.whenStable()
     expect(text()).toContain('Omelette')
@@ -93,7 +98,7 @@ describe('App', () => {
     await click('Find recipes')
     const request = http.expectOne('/api/recipes')
     expect(request.request.body).toEqual({ ingredients: ['rice'] })
-    request.flush({ recipes: [], source: 'saved' })
+    request.flush({ recipes: [], useFirst: [], source: 'saved' })
   })
 
   it('ignores a late reply after starting over', async () => {

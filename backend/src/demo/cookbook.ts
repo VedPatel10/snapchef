@@ -1,4 +1,6 @@
 import type { Recipe } from '../ai/types.ts'
+import { sameIngredient } from '../names.ts'
+import { useFirst } from '../shelf-life.ts'
 
 interface SavedRecipe {
   title: string
@@ -8,25 +10,8 @@ interface SavedRecipe {
   steps: string[]
 }
 
-const words = (name: string) =>
-  name
-    .toLowerCase()
-    .split(/[^a-z]+/)
-    .filter(Boolean)
-    .map((w) => w.replace(/(?<=..)(oes|s)$/, (end) => (end === 'oes' ? 'o' : '')))
-
-// stricter: "eggs" is "egg" but "coconut" is not "coconut milk"
-export function sameName(a: string, b: string): boolean {
-  const name = words(a).join(' ')
-  return name !== '' && name === words(b).join(' ')
-}
-
-// matches "red onions" to "onion" but not "eggplant" to "egg"
-export function sameIngredient(a: string, b: string): boolean {
-  const [x, y] = [words(a), words(b)]
-  if (!x.length || !y.length) return false
-  return x.every((w) => y.includes(w)) || y.every((w) => x.includes(w))
-}
+// fewer things to buy is better, and so is using food that spoils fast
+const rank = (r: Recipe) => r.missing.length - useFirst(r.uses).length
 
 export function fromCookbook(have: string[]): Recipe[] {
   return COOKBOOK.map(({ ingredients, ...recipe }) => {
@@ -35,7 +20,7 @@ export function fromCookbook(have: string[]): Recipe[] {
     return { ...recipe, uses, missing }
   })
     .filter((r) => r.uses.length > 0)
-    .sort((a, b) => a.missing.length - b.missing.length || b.uses.length - a.uses.length)
+    .sort((a, b) => rank(a) - rank(b) || b.uses.length - a.uses.length)
     .slice(0, 3)
 }
 

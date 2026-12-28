@@ -54,6 +54,7 @@ flowchart LR
 ## Design choices
 
 - **People can correct the AI.** Ingredients are shown as an editable list before any recipes are made, because one wrong guess ruins every recipe.
+- **Food that spoils fast comes first.** The order comes from a small table based on the [NDSU storage guide](https://www.ndsu.edu/agriculture/extension/publications/food-storage-guide-answers-question), not from the AI. A photo cannot show how old food is, so the app never gives a date or says food is safe.
 - **AI replies are not trusted.** The request includes a JSON schema, and the API validates the reply again before using it.
 - **The same photo is analysed once.** Photos are identified by a hash of their contents. Results are cached by photo, or by sorted ingredient list, and identical requests made at the same time share one AI call.
 - **AI use has a daily limit,** overall and per visitor, so one person cannot use it all. The overall count is kept in storage, so it survives a restart unless the host wipes its disk. When the AI is over its limit or down, the app uses saved recipes and says so.

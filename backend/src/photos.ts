@@ -5,6 +5,7 @@ import type { Kitchen } from './ai/kitchen.ts'
 import { HttpError } from './errors.ts'
 import type { Samples } from './demo/samples.ts'
 import { photoKeys, savePhoto } from './photo-store.ts'
+import { useFirst } from './shelf-life.ts'
 import type { Storage } from './storage/types.ts'
 
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -62,17 +63,16 @@ export function photosRouter(storage: Storage, kitchen: Kitchen | null, samples:
     const { id } = req.params
     const sample = samples.get(id)
     if (sample) {
-      res.json({ ingredients: sample.ingredients, source: 'saved' })
+      const { ingredients } = sample
+      res.json({ ingredients, useFirst: useFirst(ingredients), source: 'saved' })
       return
     }
     if (!kitchen) throw demoOnly()
     const photo = /^[a-f0-9]{64}$/.test(id) ? await storage.get(photoKeys(id).full) : null
     if (!photo)
       throw new HttpError(404, 'photo_not_found', 'That photo was not found. Upload it again.')
-    res.json({
-      ingredients: await kitchen.findIngredients(id, photo, ipKeyGenerator(req.ip ?? '')),
-      source: 'ai',
-    })
+    const ingredients = await kitchen.findIngredients(id, photo, ipKeyGenerator(req.ip ?? ''))
+    res.json({ ingredients, useFirst: useFirst(ingredients), source: 'ai' })
   })
 
   return router

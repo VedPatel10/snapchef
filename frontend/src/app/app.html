@@ -80,20 +80,25 @@
           @if (session.ingredients().length) {
             <p class="red">Tap to cross out anything you don't have</p>
           }
-          <ul class="lines">
-            @for (name of session.ingredients(); track name) {
-              <li>
-                <button
-                  type="button"
-                  [attr.aria-pressed]="session.crossedOut().includes(name)"
-                  [attr.aria-label]="'Cross out ' + name"
-                  (click)="session.toggle(name)"
-                >
-                  <span>{{ name }}</span>
-                </button>
-              </li>
+          @for (group of session.groups(); track group.title) {
+            @if (group.title) {
+              <h2 class="when">{{ group.title }}</h2>
             }
-          </ul>
+            <ul class="lines">
+              @for (name of group.items; track name) {
+                <li>
+                  <button
+                    type="button"
+                    [attr.aria-pressed]="session.crossedOut().includes(name)"
+                    [attr.aria-label]="'Cross out ' + name"
+                    (click)="session.toggle(name)"
+                  >
+                    <span>{{ name }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
           <form (submit)="add($event, addInput)">
             <label for="add">Add anything that's missing</label>
             <div class="write">
