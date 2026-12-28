@@ -55,6 +55,7 @@ flowchart LR
 
 - **People can correct the AI.** Ingredients are shown as an editable list before any recipes are made, because one wrong guess ruins every recipe.
 - **It asks when it is not sure.** The AI describes each item before naming it. If a main food could be several things, the app shows the options to tap instead of guessing, because mistaking meat for fruit ruins dinner.
+- **Each photo is read three times,** once whole and twice as overlapping close-ups, because small things in drawers get lost in the whole photo.
 - **AI replies are not trusted.** The request includes a JSON schema, and the API validates the reply again before using it.
 - **The same photo is analysed once.** Photos are identified by a hash of their contents. Results are cached by photo, or by sorted ingredient list, and identical requests made at the same time share one AI call.
 - **Recipes are checked by code.** The API looks for food in the steps that is not on the ticket and adds it, marked as something to buy if you do not have it.
@@ -66,6 +67,8 @@ flowchart LR
 **Known limits:** the daily count is exact for one server only. Several servers would need an atomic counter, such as one in Redis. There are no user accounts.
 
 ## Measurements
+
+**Finding food:** on 3 fridge photos kept out of tuning, it found all 11 clearly visible main foods and made up 3. On the 7 photos used for tuning, close-ups and code fixes raised it from 22 to 27 of 30, and cut made-up foods from 7 to 5. This is a small test, and the answer key was written with AI help and not checked by a person. Photo credits are in [`bench/fridges.json`](bench/fridges.json).
 
 Measured on an Apple M4 laptop. Raw results are in [`bench/results`](bench/results), and the scripts are in [`bench`](bench).
 

@@ -23,6 +23,7 @@ function createKitchen(config: Config, storage: Storage): Kitchen | null {
       baseURL: `https://api.cloudflare.com/client/v4/accounts/${config.CLOUDFLARE_ACCOUNT_ID}/ai/v1`,
       // thinking made recipes take over 45 seconds
       extra: { chat_template_kwargs: { enable_thinking: false } },
+      closeUps: true,
       // answers take 2 to 12 seconds, or never come
       timeoutMs: 20_000,
       dailyLimit: config.CLOUDFLARE_DAILY_LIMIT,

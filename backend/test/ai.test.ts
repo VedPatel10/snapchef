@@ -150,7 +150,7 @@ describe('visitor limit', () => {
 describe('OpenAiChef', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  async function chefWith(reply: { status?: number; content?: string }) {
+  async function chefWith(reply: { status?: number; content?: string }, options = {}) {
     const requests: any[] = []
     const server = createServer(async (req, res) => {
       let body = ''
@@ -173,6 +173,7 @@ describe('OpenAiChef', () => {
         model: 'm',
         reasoning: 'none',
         baseURL: `http://127.0.0.1:${port}`,
+        ...options,
       }),
       requests,
     }
@@ -203,6 +204,15 @@ describe('OpenAiChef', () => {
     expect(requests[0].messages[1].content[0].image_url.url).toMatch(/^data:image\/jpeg;base64,/)
     expect(requests[0].reasoning_effort).toBe('none')
     expect(requests[0].response_format.json_schema.schema.properties.items.type).toBe('array')
+  })
+
+  it('looks at close-ups only when asked to', async () => {
+    const { chef, requests } = await chefWith({ content: '{"items":[]}' }, { closeUps: true })
+    await chef.findIngredients(await solidImage().jpeg().toBuffer())
+    expect(requests).toHaveLength(3)
+    const plain = await chefWith({ content: '{"items":[]}' })
+    await plain.chef.findIngredients(await solidImage().jpeg().toBuffer())
+    expect(plain.requests).toHaveLength(1)
   })
 
   it('returns validated recipes', async () => {

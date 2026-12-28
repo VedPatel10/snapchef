@@ -1,11 +1,11 @@
 import OpenAI from 'openai'
-import sharp from 'sharp'
+import sharp, { type Region } from 'sharp'
 import { z } from 'zod'
 import { HttpError } from '../errors.ts'
 import { checkRecipe } from './check.ts'
 import { foundSchema, recipesSchema, type Chef, type Found, type Recipe } from './types.ts'
 
-const PROMPT_VERSION = 7
+const PROMPT_VERSION = 8
 const ANALYSIS_SIZE = 1024
 
 const FIND_PROMPT =
@@ -38,19 +38,26 @@ export interface OpenAiOptions {
   reasoning?: 'none' | 'low' | 'medium' | 'high' | undefined
   // extra request fields that only this provider knows
   extra?: Record<string, unknown>
+  // finds more food, but takes 3 requests per photo
+  closeUps?: boolean
   timeoutMs?: number
   dailyLimit?: number
 }
 
 // the AI often stops at "meat", which is too vague to cook with
 const MEATS = ['ground beef', 'steak', 'pork', 'chicken']
-const VAGUE = /^(meat|red meat|raw meat|food|fruit|vegetable|sauce|condiment|leftover|drink)s?$/
+const VAGUE =
+  /^((red|raw|deli) )?meats?$|^(sauce|fruit|vegetable|condiment|drink|beverage|alcohol|container)s?$|\b(foods?|snacks?|leftovers?)\b/
+// it also files some of these under main food
+const EXTRA =
+  /\b(jam|jelly|marmalade|honey|syrup|pickles?|mustard|ketchup|mayonnaise|relish|dressing|sauce|vinegar|juice|soda|cola|beer|wine|water|tea|coffee)$/
 
 function sortFound({ items }: z.infer<typeof foundSchema>): Found {
   const named = items.map(({ looks, foods, kind }) => {
     const names = [...new Set(foods.filter((food) => !VAGUE.test(food)))]
     const meat = !names.length && foods.some((food) => food.includes('meat'))
-    return { looks, kind, names: meat ? MEATS : names }
+    const extra = kind === 'extra' || names.some((name) => EXTRA.test(name))
+    return { looks, kind: extra ? 'extra' : 'main', names: meat ? MEATS : names }
   })
   const sure = (kind: string) =>
     named.filter((i) => i.kind === kind && i.names.length === 1).flatMap((i) => i.names)
@@ -75,6 +82,7 @@ export class OpenAiChef implements Chef {
   readonly #model: string
   readonly #reasoning: OpenAiOptions['reasoning']
   readonly #extra: Record<string, unknown>
+  readonly #closeUps: boolean
 
   constructor({
     apiKey,
@@ -82,6 +90,7 @@ export class OpenAiChef implements Chef {
     baseURL,
     reasoning,
     extra = {},
+    closeUps = false,
     timeoutMs = 45_000,
     dailyLimit,
   }: OpenAiOptions) {
@@ -89,23 +98,43 @@ export class OpenAiChef implements Chef {
     this.#model = model
     this.#reasoning = reasoning
     this.#extra = extra
+    this.#closeUps = closeUps
     this.dailyLimit = dailyLimit
     this.id = `${model}-${reasoning ?? 'default'}-v${PROMPT_VERSION}`
   }
 
   async findIngredients(photo: Buffer): Promise<Found> {
+    const { width, height } = await sharp(photo).metadata()
+    // two overlapping halves show small things in drawers that the whole photo hides
+    const tall = height > width
+    const [w, h] = tall ? [width, Math.ceil(height * 0.6)] : [Math.ceil(width * 0.6), height]
+    const parts = [{ left: 0, top: 0, width, height }]
+    if (this.#closeUps) {
+      parts.push(
+        { left: 0, top: 0, width: w, height: h },
+        { left: width - w, top: height - h, width: w, height: h },
+      )
+    }
+    const looks = await Promise.allSettled(parts.map((part) => this.#look(photo, part)))
+    const found = looks.filter((look) => look.status === 'fulfilled')
+    // some answers are better than none
+    if (!found.length) throw (looks[0] as PromiseRejectedResult).reason
+    return sortFound({ items: found.flatMap(({ value }) => value.items) })
+  }
+
+  async #look(photo: Buffer, part: Region) {
     // smaller copy is cheaper and good enough
     const small = await sharp(photo)
+      .extract(part)
       .resize(ANALYSIS_SIZE, ANALYSIS_SIZE, { fit: 'inside', withoutEnlargement: true })
       .jpeg({ quality: 80 })
       .toBuffer()
-    const found = await this.#ask('ingredients', foundSchema, FIND_PROMPT, [
+    return this.#ask('ingredients', foundSchema, FIND_PROMPT, [
       {
         type: 'image_url',
         image_url: { url: `data:image/jpeg;base64,${small.toString('base64')}` },
       },
     ])
-    return sortFound(found)
   }
 
   async suggestRecipes(ingredients: string[]): Promise<Recipe[]> {

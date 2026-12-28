@@ -1,0 +1,41 @@
+{
+  "model": "@cf/google/gemma-4-26b-a4b-it",
+  "runs": [
+    {
+      "method": "whole photo",
+      "set": "tune",
+      "photos": 7,
+      "must": 30,
+      "listed": 21,
+      "asked": 1,
+      "madeUp": 7
+    },
+    {
+      "method": "whole photo and two close-ups",
+      "set": "tune",
+      "photos": 7,
+      "must": 30,
+      "listed": 27,
+      "asked": 0,
+      "madeUp": 5
+    },
+    {
+      "method": "whole photo and two close-ups",
+      "set": "tune",
+      "photos": 7,
+      "must": 30,
+      "listed": 27,
+      "asked": 0,
+      "madeUp": 5
+    },
+    {
+      "method": "whole photo and two close-ups",
+      "set": "final",
+      "photos": 3,
+      "must": 11,
+      "listed": 11,
+      "asked": 0,
+      "madeUp": 3
+    }
+  ]
+}
