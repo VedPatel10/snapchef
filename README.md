@@ -2,11 +2,27 @@
 
 Take a photo of the food you have, and get recipes that use it.
 
+**[Try it live](https://snapchef-kitchen.onrender.com)**. No account needed. It runs on a free server that sleeps when nobody uses it, so the first visit can take a minute.
+
+[![CI](https://github.com/VedPatel10/snapchef/actions/workflows/ci.yml/badge.svg)](https://github.com/VedPatel10/snapchef/actions/workflows/ci.yml)
+
 ![SnapChef showing ingredients found in a photo and three matching recipes](docs/recipes.png)
+
+| Take a photo | Fix the list | Cook |
+| --- | --- | --- |
+| ![Home page asking what you can cook with that](docs/home.png) | ![Ingredient list with a photo crop next to each item and one crossed out](docs/list.png) | ![Cook mode showing one large step and a running timer](docs/cook.png) |
+
+## What it does
+
+- **Finds the food in your photo** and shows a crop of each item, so mistakes are easy to spot.
+- **Lets you fix the list.** Cross out, rename or add items, and answer when it asks what something is.
+- **Writes three recipes.** Throw one away and another one prints.
+- **Cooks with you.** One big step at a time, with timers, and it asks your phone to keep the screen on.
+- **Shares a recipe as a link** that opens as the same ticket.
 
 I started SnapChef as a small prototype in late 2024 and rebuilt it from scratch in December 2026.
 
-## Try it
+## Run it yourself
 
 You need Node 24. No accounts or keys are required.
 
@@ -36,28 +52,60 @@ On an M4 MacBook with 24 GB of memory, a photo takes about 6 seconds and three r
 ## How it works
 
 ```mermaid
-flowchart LR
-  A[Angular app] -->|photo| B[Express API]
-  B -->|check, strip metadata, make thumbnail| C[(S3 or local disk)]
-  A -->|find ingredients| B
-  B -->|1024 px copy| D[Vision model]
-  A -->|edited ingredient list| B
-  B -->|list| D
-  D -->|JSON, checked again by the API| B
+flowchart TB
+  snap([You take a photo of your food]):::person
+  upload[Angular app uploads it]:::web
+  check[API checks the photo, shrinks it and strips GPS]:::api
+  s3[(Private S3 bucket, photos deleted after a day)]:::store
+  seen{Same photo before?}:::choice
+  read[Gemma on Cloudflare finds the food, then points at each item]:::ai
+  valid[API validates the reply]:::api
+  order[Your order, with a crop of the photo for each item]:::web
+  fix([You cross out, rename and add]):::person
+  ask{Same list before?}:::choice
+  write[Gemma on Cloudflare writes three recipes]:::ai
+  backup[Backup model on OpenRouter]:::ai
+  repair[API fixes missing ingredients and wrong times]:::api
+  saved[(Saved recipes)]:::store
+  tickets[Recipe tickets and cook mode]:::web
+  eat([You cook, step by step]):::person
+  friend([A friend opens your link]):::person
+
+  snap --> upload --> check --> seen
+  check --> s3
+  s3 -.->|link that expires| order
+  seen -->|no| read --> valid --> order
+  seen -->|yes| order
+  order --> fix --> ask
+  ask -->|no| write --> repair --> tickets
+  ask -->|yes| tickets
+  write -.->|busy| backup --> repair
+  backup -.->|also busy, or out of tries| saved --> tickets
+  tickets --> eat
+  tickets --> friend
+
+  classDef person fill:#ffc2d4,stroke:#c2185b,stroke-width:2px,color:#3b0a1c
+  classDef web fill:#bfe0ff,stroke:#1565c0,stroke-width:2px,color:#0a2540
+  classDef api fill:#c5f2d0,stroke:#2e7d32,stroke-width:2px,color:#0d3313
+  classDef choice fill:#ffec99,stroke:#f08c00,stroke-width:2px,color:#3d2c00
+  classDef store fill:#ffd8a8,stroke:#d9480f,stroke-width:2px,color:#431a00
+  classDef ai fill:#dcc9ff,stroke:#6741d9,stroke-width:2px,color:#21104a
 ```
+
+Pink is a person, blue the browser, green the API, purple AI and orange storage. Yellow steps skip the AI when the answer is already known.
 
 - **Frontend:** Angular 22 with signals
 - **API:** Node 24, Express 5, TypeScript, Zod, sharp
 - **Storage:** S3 with a private bucket and links that expire, or local disk
-- **AI:** any service that accepts OpenAI-style requests, through the OpenAI SDK
+- **AI:** Gemma on Cloudflare Workers AI with OpenRouter as backup, or any service that accepts OpenAI-style requests
+- **Hosting:** Render, set up in [`render.yaml`](render.yaml). The page is a static site that is always on, and the API runs on a free 512 MB server
 
 ## Design choices
 
 - **People can correct the AI.** Ingredients are shown as an editable list before any recipes are made, because one wrong guess ruins every recipe.
 - **It asks when it is not sure.** The AI describes each item before naming it. If a main food could be several things, the app shows the options to tap instead of guessing, because mistaking meat for fruit ruins dinner.
-- **Cook mode keeps the screen on** and turns times in the steps into timers.
 - **Each photo is read three times,** once whole and twice as overlapping close-ups, because small things in drawers get lost in the whole photo.
-- **Every item shows its crop of the photo,** so mistakes are easy to spot. The AI finds the food first and points at it in a second request, because doing both at once found less food. The browser does the cropping.
+- **Every item gets a crop of the photo.** The AI finds the food first and points at it in a second request, because doing both at once found less food. The browser does the cropping.
 - **Shared recipes need no database.** The recipe is compressed into the part of the link after the `#`, which browsers never send to the server.
 - **AI replies are not trusted.** The request includes a JSON schema, and the API validates the reply again before using it.
 - **The same photo is analysed once.** Photos are identified by a hash of their contents. Results are cached by photo, or by sorted ingredient list, and identical requests made at the same time share one AI call.
@@ -65,6 +113,7 @@ flowchart LR
 - **There is a backup AI.** Free models are often busy, so the API can try Cloudflare first, then a second provider, then saved recipes.
 - **AI use has a daily limit,** per model and per visitor, so one person cannot use it all. The overall count is kept in storage, so it survives a restart unless the host wipes its disk. When the AI is over its limit or down, the app uses saved recipes and says so.
 - **Photos are deleted after a day.** On disk the server does this. On S3, add a lifecycle rule that expires `photos/` after 1 day.
+- **Visitors are told apart by address.** The API trusts only the known address ranges of Render and Cloudflare, so a faked address does not get around the limit.
 - **Uploads are checked by content, not file name.** Re-encoding every photo also removes metadata such as GPS location.
 
 **Known limits:** the daily count is exact for one server only. Several servers would need an atomic counter, such as one in Redis. There are no user accounts.
@@ -73,9 +122,10 @@ flowchart LR
 
 **Finding food:** on 3 fridge photos kept out of tuning, it found all 11 clearly visible main foods and made up 3. On the 7 photos used for tuning, close-ups and code fixes raised it from 22 to 27 of 30, and cut made-up foods from 7 to 5. This is a small test, and the answer key was written with AI help and not checked by a person. Photo credits are in [`bench/fridges.json`](bench/fridges.json).
 
-Measured on an Apple M4 laptop. Raw results are in [`bench/results`](bench/results), and the scripts are in [`bench`](bench).
+Measured on an Apple M4 laptop unless noted. Raw results are in [`bench/results`](bench/results), and the scripts are in [`bench`](bench).
 
 - **Photo upload:** 8.6 uploads per second with 4 clients, using a 3.1 MB, 12-megapixel test image. Each one is checked, re-encoded and thumbnailed. Median time was 466 ms. Photos are processed one at a time to keep memory low on a small server.
+- **Memory:** 356 MB at most on Linux, with 6 visitors each uploading a 24.9-megapixel photo at the same time. The AI is faked. CI runs this test on every push and fails above 450 MB.
 - **Thumbnails:** three photos of 2.2 to 4.1 MB took 1.9 to 3.4 seconds to load in Chrome on a simulated 10 Mbps connection. Their thumbnails took about 0.1 seconds.
 
 These use local storage and do not include AI response time.
