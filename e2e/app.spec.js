@@ -164,3 +164,19 @@ test('fits a phone screen without sideways scrolling', async ({ page }) => {
   await expectAccessible(page)
   expect(await overflow()).toBe(0)
 })
+
+test('counts a person once', async ({ page }) => {
+  // automated browsers and localhost are not counted
+  await page.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { value: false }))
+  const site = DEMO.replace('localhost', '127.0.0.1')
+  const totals = async () => (await page.request.get(`${site}/api/count`)).json()
+  const before = await totals()
+  for (let visit = 0; visit < 2; visit++) {
+    await page.goto(site)
+    await page.getByRole('button', { name: 'Breakfast bits' }).click()
+    await page.getByRole('button', { name: 'Find recipes' }).click()
+    await expect.poll(async () => (await totals()).recipes).toBe(before.recipes + visit + 1)
+  }
+  const { visitors, cooks } = await totals()
+  expect([visitors, cooks]).toEqual([before.visitors + 1, before.cooks + 1])
+})

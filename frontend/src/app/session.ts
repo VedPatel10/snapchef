@@ -1,4 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core'
+import { count } from './counter'
 import { Api, Box, Photo, Question, Recipe, Sample, Source } from './api'
 
 const TYPES = ['image/jpeg', 'image/png', 'image/webp']
@@ -67,6 +68,7 @@ export class Session {
       const [{ mode }, { samples }] = await Promise.all([this.#api.health(), this.#api.samples()])
       this.samples.set(samples)
       this.server.set(mode)
+      void count('visitors', true)
     } catch {
       this.server.set('offline')
     } finally {
@@ -80,7 +82,9 @@ export class Session {
     this.reset()
 
     const photo = await this.#step('uploading', () => this.#api.upload(file))
-    if (photo) await this.#read(photo)
+    if (!photo) return
+    void count('photos')
+    await this.#read(photo)
   }
 
   async useSample(sample: Sample): Promise<void> {
@@ -170,6 +174,9 @@ export class Session {
     this.#spares = []
     this.#seen = result.recipes.map((r) => r.title)
     this.tearNote.set('')
+    if (!result.recipes.length) return
+    void count('recipes')
+    void count('cooks', true)
   }
 
   // one AI request brings three new recipes, the extra ones wait for the next tear

@@ -6,6 +6,7 @@ import type { Config } from './config.ts'
 import type { Samples } from './demo/samples.ts'
 import { errorHandler, HttpError, notFound } from './errors.ts'
 import { photosRouter } from './photos.ts'
+import { counterRouter } from './counter.ts'
 import { recipesRouter } from './recipes.ts'
 import { LocalStorage } from './storage/local.ts'
 import type { Storage } from './storage/types.ts'
@@ -45,6 +46,7 @@ export function createApp({ config, storage, kitchen, samples }: AppDeps) {
     res.json({ samples: await samples.list(storage) })
   })
   app.use('/api/recipes', recipesRouter(kitchen))
+  app.use('/api/count', counterRouter(storage))
 
   if (storage instanceof LocalStorage) {
     for (const folder of ['photos', 'samples']) {

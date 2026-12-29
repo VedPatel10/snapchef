@@ -106,6 +106,7 @@ Pink is a person, blue the browser, green the API, purple AI and orange storage.
 - **AI use has a daily limit,** per model and per visitor, so one person cannot use it all. The overall count is kept in storage, so it survives a restart unless the host wipes its disk. When the AI is over its limit or down, the app uses saved recipes and says so.
 - **Photos are deleted after a day.** On disk the server does this. On S3, add a lifecycle rule that expires `photos/` after 1 day.
 - **Visitors are told apart by address.** The API trusts only the known address ranges of Render and Cloudflare, so a faked address does not get around the limit.
+- **Usage is counted without tracking.** The browser remembers that it was counted, so the server only stores totals. A second browser counts as a second person.
 - **Uploads are checked by content, not file name.** Re-encoding every photo also removes metadata such as GPS location.
 
 **Known limits:** the daily count is exact for one server only. Several servers would need an atomic counter, such as one in Redis. There are no user accounts.

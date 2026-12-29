@@ -47,6 +47,19 @@ describe('app', () => {
   })
 })
 
+describe('counter', () => {
+  it('keeps every count, even when they arrive together', async () => {
+    const { app } = testApp()
+    const add = (name: string) => request(app).post('/api/count').send({ name })
+    const replies = await Promise.all([...Array(20)].map(() => add('visitors')))
+    expect(replies.every((r) => r.status === 204)).toBe(true)
+    await add('cooks')
+    expect((await add('__proto__')).status).toBe(400)
+    const { body } = await request(app).get('/api/count')
+    expect(body).toEqual({ visitors: 20, cooks: 1, photos: 0, recipes: 0 })
+  })
+})
+
 describe('config', () => {
   it('names the setting that is wrong', () => {
     expect(() => loadConfig({ PORT: 'abc' })).toThrow(/PORT/)
