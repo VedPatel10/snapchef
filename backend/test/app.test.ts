@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../src/config.ts'
@@ -28,6 +29,21 @@ describe('app', () => {
     await request(app).get('/api/nope')
     expect((await request(app).get('/api/nope')).status).toBe(429)
     expect((await request(app).get('/api/health')).status).toBe(200)
+  })
+
+  it('tells visitors apart behind the proxies in render.yaml, even with a faked address', async () => {
+    const yaml = readFileSync(new URL('../../render.yaml', import.meta.url), 'utf8')
+    const TRUST_PROXY = yaml.match(/TRUST_PROXY\n\s+value: >-\n((?: {10}.*\n)+)/)![1]!.trim()
+    const { app } = testApp({ RATE_LIMIT_PER_MINUTE: '2', TRUST_PROXY })
+    const visit = async (chain: string) =>
+      (await request(app).get('/api/nope').set('X-Forwarded-For', chain)).status
+    // chains seen on Render, through the page and straight to the API
+    const page = '172.68.22.110, 172.68.22.110,74.220.48.7, 104.23.243.156, 10.25.96.192'
+    const direct = '172.69.130.181, 10.29.36.52'
+    expect(await visit(`198.51.100.1, ${page}`)).toBe(404)
+    expect(await visit(`203.0.113.7,198.51.100.1, ${direct}`)).toBe(404)
+    expect(await visit(`203.0.113.8,198.51.100.1, ${page}`)).toBe(429)
+    expect(await visit(`198.51.100.2, ${page}`)).toBe(404)
   })
 })
 

@@ -21,8 +21,8 @@ const schema = z.object({
   AI_VISITOR_LIMIT: z.coerce.number().int().min(0).default(10),
   // built frontend, only needed in production
   STATIC_DIR: z.string().min(1).optional(),
-  // needed for real client IPs when rate limiting
-  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+  // address ranges of the proxies in front, needed to tell visitors apart
+  TRUST_PROXY: z.string().min(1).optional(),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().positive().default(60),
 })
 

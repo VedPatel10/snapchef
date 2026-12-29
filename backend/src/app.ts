@@ -21,12 +21,10 @@ export interface AppDeps {
 export function createApp({ config, storage, kitchen, samples }: AppDeps) {
   const app = express()
   app.disable('x-powered-by')
-  app.set('trust proxy', config.TRUST_PROXY_HOPS)
+  app.set('trust proxy', config.TRUST_PROXY ?? false)
 
-  app.get('/api/health', (req, res) => {
-    // temporary, to count the proxies in front of the server
-    const forwarded = req.get('x-forwarded-for')
-    res.json({ status: 'ok', mode: kitchen ? 'live' : 'demo', forwarded })
+  app.get('/api/health', (_req, res) => {
+    res.json({ status: 'ok', mode: kitchen ? 'live' : 'demo' })
   })
 
   app.use(
