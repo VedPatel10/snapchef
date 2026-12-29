@@ -53,46 +53,40 @@ On an M4 MacBook with 24 GB of memory, a photo takes about 6 seconds and three r
 
 ```mermaid
 flowchart TB
-  snap([You take a photo of your food]):::person
-  upload[Angular app uploads it]:::web
-  check[API checks the photo, shrinks it and strips GPS]:::api
-  s3[(Private S3 bucket, photos deleted after a day)]:::store
-  seen{Same photo before?}:::choice
-  read[Gemma on Cloudflare finds the food, then points at each item]:::ai
-  valid[API validates the reply]:::api
-  order[Your order, with a crop of the photo for each item]:::web
-  fix([You cross out, rename and add]):::person
-  ask{Same list before?}:::choice
-  write[Gemma on Cloudflare writes three recipes]:::ai
-  backup[Backup model on OpenRouter]:::ai
-  repair[API fixes missing ingredients and wrong times]:::api
-  saved[(Saved recipes)]:::store
-  tickets[Recipe tickets and cook mode]:::web
-  eat([You cook, step by step]):::person
-  friend([A friend opens your link]):::person
-
-  snap --> upload --> check --> seen
-  check --> s3
-  s3 -.->|link that expires| order
-  seen -->|no| read --> valid --> order
-  seen -->|yes| order
-  order --> fix --> ask
-  ask -->|no| write --> repair --> tickets
-  ask -->|yes| tickets
-  write -.->|busy| backup --> repair
-  backup -.->|also busy, or out of tries| saved --> tickets
-  tickets --> eat
-  tickets --> friend
+  subgraph one [1. Read the photo]
+    direction LR
+    snap([You take a photo]):::person --> upload[Angular app uploads it]:::web
+    upload --> check[API checks it, strips GPS]:::api
+    check --> read[Gemma on Cloudflare finds the food]:::ai
+    check --> s3[(Private S3, deleted after a day)]:::store
+    read --> valid[API validates the reply]:::api
+  end
+  subgraph two [2. Fix the list]
+    direction LR
+    order[Your order, with a photo crop per item]:::web --> fix([You cross out, rename, add]):::person
+  end
+  subgraph three [3. Cook]
+    direction LR
+    write[Gemma writes three recipes]:::ai --> repair[API fixes missing items and times]:::api
+    write -.->|busy| backup[Backup on OpenRouter]:::ai --> repair
+    backup -.->|also busy| saved[(Saved recipes)]:::store --> tickets
+    repair --> tickets[Tickets and cook mode]:::web
+    tickets --> eat([You cook]):::person
+    tickets --> friend([A friend opens your link]):::person
+  end
+  one --> two --> three
 
   classDef person fill:#ffc2d4,stroke:#c2185b,stroke-width:2px,color:#3b0a1c
   classDef web fill:#bfe0ff,stroke:#1565c0,stroke-width:2px,color:#0a2540
   classDef api fill:#c5f2d0,stroke:#2e7d32,stroke-width:2px,color:#0d3313
-  classDef choice fill:#ffec99,stroke:#f08c00,stroke-width:2px,color:#3d2c00
   classDef store fill:#ffd8a8,stroke:#d9480f,stroke-width:2px,color:#431a00
   classDef ai fill:#dcc9ff,stroke:#6741d9,stroke-width:2px,color:#21104a
+  style one fill:#8881,stroke:#888
+  style two fill:#8881,stroke:#888
+  style three fill:#8881,stroke:#888
 ```
 
-Pink is a person, blue the browser, green the API, purple AI and orange storage. Yellow steps skip the AI when the answer is already known.
+Pink is a person, blue the browser, green the API, purple AI and orange storage. Photos and lists it has seen before skip the AI.
 
 - **Frontend:** Angular 22 with signals
 - **API:** Node 24, Express 5, TypeScript, Zod, sharp
