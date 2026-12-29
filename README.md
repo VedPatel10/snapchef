@@ -2,11 +2,13 @@
 
 Take a photo of the food you have, and get recipes that use it.
 
-**[Try it live](https://snapchef-kitchen.onrender.com)**. No account needed. It runs on a free server that sleeps when nobody uses it, so the first visit can take a minute.
+## [Open the app: snapchef-kitchen.onrender.com](https://snapchef-kitchen.onrender.com)
+
+Free, no account needed. It runs on a free server that sleeps when nobody uses it, so the first visit can take a minute.
 
 [![CI](https://github.com/VedPatel10/snapchef/actions/workflows/ci.yml/badge.svg)](https://github.com/VedPatel10/snapchef/actions/workflows/ci.yml)
 
-![SnapChef showing ingredients found in a photo and three matching recipes](docs/recipes.png)
+[![SnapChef showing ingredients found in a photo and three matching recipes](docs/recipes.png)](https://snapchef-kitchen.onrender.com)
 
 | Take a photo | Fix the list | Cook |
 | --- | --- | --- |
