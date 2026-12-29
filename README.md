@@ -57,7 +57,7 @@ flowchart TB
     direction LR
     snap([You take a photo]):::person --> upload[Angular app uploads it]:::web
     upload --> check[API checks it, strips GPS]:::api
-    check --> read[Gemma on Cloudflare finds the food]:::ai
+    check --> read[Gemma on Cloudflare finds the food, OpenRouter as backup]:::ai
     check --> s3[(Private S3, deleted after a day)]:::store
     read --> valid[API validates the reply]:::api
   end
@@ -67,7 +67,7 @@ flowchart TB
   end
   subgraph three [3. Cook]
     direction LR
-    write[Gemma writes three recipes]:::ai --> repair[API fixes missing items and times]:::api
+    write[Gemma on Cloudflare writes three recipes]:::ai --> repair[API fixes missing items and times]:::api
     write -.->|busy| backup[Backup on OpenRouter]:::ai --> repair
     backup -.->|also busy| saved[(Saved recipes)]:::store --> tickets
     repair --> tickets[Tickets and cook mode]:::web
