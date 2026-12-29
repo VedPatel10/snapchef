@@ -422,3 +422,28 @@ details > .tape {
     transition: none;
   }
 }
+
+.lines li {
+  display: flex;
+  align-items: center;
+}
+.lines li > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.lines .write {
+  flex: 1;
+  margin: 0.4rem 0;
+}
+.lines .rename {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0.7rem;
+}
+.rename svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}

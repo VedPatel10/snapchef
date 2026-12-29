@@ -34,6 +34,8 @@ header .link {
   list-style: none;
 }
 .steps button {
+  display: flex;
+  gap: 0.5em;
   max-width: 60rem;
   padding: 0.7rem 0;
   color: #6b5f2c;

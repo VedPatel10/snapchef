@@ -96,7 +96,7 @@
             </fieldset>
           }
           @if (session.ingredients().length) {
-            <p class="red">Tap to cross out anything you don't have</p>
+            <p class="red">Tap to cross out what you don't have, or use the pencil to fix a name</p>
           }
           @for (group of session.groups(); track group.title) {
             @if (group.title) {
@@ -105,17 +105,43 @@
             <ul class="lines">
               @for (name of group.items; track name) {
                 <li>
-                  <button
-                    type="button"
-                    [attr.aria-pressed]="session.crossedOut().includes(name)"
-                    [attr.aria-label]="'Cross out ' + name"
-                    (click)="session.toggle(name)"
-                  >
-                    @if (session.boxes()[name]; as box) {
-                      <app-crop [src]="session.photo()!.imageUrl" [box]="box" />
-                    }
-                    <span>{{ name }}</span>
-                  </button>
+                  @if (session.renaming() === name) {
+                    <form class="write" (submit)="rename($event, name, nameInput)">
+                      <input
+                        #nameInput
+                        type="text"
+                        maxlength="60"
+                        autocomplete="off"
+                        [value]="name"
+                        [attr.aria-label]="'New name for ' + name"
+                        (blur)="renameOnBlur(name, nameInput)"
+                        (keydown.escape)="stopRenaming(name)"
+                      />
+                      <button type="submit">Save</button>
+                    </form>
+                  } @else {
+                    <button
+                      type="button"
+                      [attr.aria-pressed]="session.crossedOut().includes(name)"
+                      [attr.aria-label]="'Cross out ' + name"
+                      (click)="session.toggle(name)"
+                    >
+                      @if (session.boxOf(name); as box) {
+                        <app-crop [src]="session.photo()!.imageUrl" [box]="box" />
+                      }
+                      <span>{{ name }}</span>
+                    </button>
+                    <button
+                      class="rename"
+                      type="button"
+                      [attr.aria-label]="'Rename ' + name"
+                      (click)="session.renaming.set(name)"
+                    >
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 20l1-5L16 4l4 4L9 19zM13 7l4 4" />
+                      </svg>
+                    </button>
+                  }
                 </li>
               }
             </ul>

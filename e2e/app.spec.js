@@ -32,6 +32,19 @@ test('uploads a photo and gets AI recipes', async ({ page }) => {
   await expect(page.locator('app-crop')).toHaveCount(1)
   await page.getByRole('button', { name: 'ground beef' }).click()
   await expect(page.getByRole('listitem').filter({ hasText: 'ground beef' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Rename ground beef' }).click()
+  await expect(page.getByLabel('New name for ground beef')).toBeFocused()
+  await expectAccessible(page)
+  await page.keyboard.type('lamb')
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: 'Rename ground beef' })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByLabel('New name for ground beef')).toBeFocused()
+  await page.keyboard.type('Ground lamb')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Rename ground lamb' })).toBeFocused()
+
   await page.getByRole('button', { name: 'Find recipes' }).click()
   await expect(page.getByRole('heading', { name: 'Test kitchen eggs' })).toBeVisible()
   await expect(page.getByText('Written by AI')).toBeVisible()
@@ -55,7 +68,7 @@ test('uploads a photo and gets AI recipes', async ({ page }) => {
   await expect(page.getByText('1 sec is up')).toBeVisible()
   await expectAccessible(page)
   await page.keyboard.press('ArrowRight')
-  await expect(page.locator('[aria-current=step]')).toHaveText('Eat.')
+  await expect(page.locator('[aria-current=step]')).toHaveText(/^\s*2\.\s*Eat\.\s*$/)
   await page.getByRole('button', { name: 'Eat', exact: true }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
 

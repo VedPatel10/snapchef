@@ -7,6 +7,12 @@ const MAX_INGREDIENTS = 40
 const SLOW_START_MS = 2500
 const TEAR_MS = 600
 
+const toNames = (text: string) =>
+  text
+    .split(',')
+    .map((n) => n.trim().toLowerCase().slice(0, 60))
+    .filter(Boolean)
+
 type Busy = 'uploading' | 'reading' | 'cooking' | null
 
 @Injectable({ providedIn: 'root' })
@@ -22,6 +28,9 @@ export class Session {
   readonly #extras = signal<string[]>([])
   readonly questions = signal<Question[]>([])
   readonly boxes = signal<Record<string, Box>>({})
+  readonly renaming = signal<string | null>(null)
+  // new name to the name the photo reader used, which the crops are stored under
+  readonly #foundAs = signal<Record<string, string>>({})
   readonly crossedOut = signal<string[]>([])
   readonly recipes = signal<Recipe[] | null>(null)
   readonly recipesSource = signal<Source>('ai')
@@ -101,13 +110,31 @@ export class Session {
   }
 
   add(text: string): void {
-    const names = text
-      .split(',')
-      .map((n) => n.trim().toLowerCase().slice(0, 60))
-      .filter(Boolean)
+    const names = toNames(text)
     this.ingredients.update((list) => [...new Set([...list, ...names])].slice(0, MAX_INGREDIENTS))
     this.crossedOut.update((list) => list.filter((i) => !names.includes(i)))
     this.error.set(null)
+  }
+
+  rename(old: string, text: string): void {
+    this.renaming.set(null)
+    const names = toNames(text)
+    if (!names.length || names.join() === old) return
+    const list = this.ingredients()
+    const added = names.filter((n) => !list.includes(n))
+    const swap = (items: string[]) => [...new Set(items.flatMap((i) => (i === old ? names : [i])))]
+    this.ingredients.set(swap(list).slice(0, MAX_INGREDIENTS))
+    if (this.#extras().includes(old)) this.#extras.update((extras) => swap(extras))
+    this.crossedOut.update((out) => out.filter((i) => i !== old && !names.includes(i)))
+    const origin = this.#foundAs()[old] ?? old
+    this.#foundAs.update((all) => ({
+      ...all,
+      ...Object.fromEntries(added.map((n) => [n, origin])),
+    }))
+  }
+
+  boxOf(name: string): Box | undefined {
+    return this.boxes()[this.#foundAs()[name] ?? name]
   }
 
   // no food means none of the options fit
@@ -187,6 +214,8 @@ export class Session {
     this.questions.set([])
     this.crossedOut.set([])
     this.boxes.set({})
+    this.renaming.set(null)
+    this.#foundAs.set({})
     this.recipes.set(null)
     this.torn.set(null)
     this.tearNote.set('')

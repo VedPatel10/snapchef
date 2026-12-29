@@ -124,6 +124,29 @@ describe('App', () => {
     expect(session.recipes()!.map((r) => r.title)).toEqual(['Salad', 'Stew'])
   })
 
+  it('renames an item and keeps its crop, group and place', async () => {
+    void session.useSample(sample)
+    await reply('/api/photos/s1/ingredients', {
+      ingredients: ['olives', 'egg', 'mustard'],
+      extras: ['mustard'],
+      questions: [],
+      source: 'ai',
+    })
+    session.toggle('olives')
+    // before the crops arrive
+    session.rename('olives', ' Ground Beef ')
+    await reply('/api/photos/s1/boxes', { boxes: { olives: [0, 0, 1, 1], egg: [0, 0, 0.5, 0.5] } })
+    session.rename('mustard', 'ketchup')
+    expect(session.inUse()).toEqual(['ground beef', 'egg', 'ketchup'])
+    expect(session.boxOf('ground beef')).toEqual([0, 0, 1, 1])
+    expect(session.groups()[1].items).toEqual(['ketchup'])
+    // an existing name merges and keeps its own crop, an empty one changes nothing
+    session.rename('ground beef', 'egg')
+    session.rename('egg', ' ')
+    expect(session.inUse()).toEqual(['egg', 'ketchup'])
+    expect(session.boxOf('egg')).toEqual([0, 0, 0.5, 0.5])
+  })
+
   it('ignores a late reply after starting over', async () => {
     void session.useFile(jpeg())
     const upload = http.expectOne('/api/photos')

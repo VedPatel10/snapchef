@@ -1,4 +1,13 @@
-import { Component, computed, inject, signal, ViewEncapsulation } from '@angular/core'
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+  ViewEncapsulation,
+} from '@angular/core'
 import { Crop } from './crop'
 import { PrintedPhoto } from './printed-photo'
 import { fromLink } from './recipe-link'
@@ -29,7 +38,14 @@ export class App {
     () => this.session.editing() || this.session.photo() !== null || this.session.busy() !== null,
   )
 
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput')
+
   constructor() {
+    effect(() => {
+      const input = this.nameInput()?.nativeElement
+      input?.focus()
+      input?.select()
+    })
     void this.session.connect()
     void this.openShared()
   }
@@ -75,6 +91,29 @@ export class App {
     event.preventDefault()
     this.session.add(input.value)
     input.value = ''
+  }
+
+  protected rename(event: Event, old: string, input: HTMLInputElement): void {
+    event.preventDefault()
+    this.session.rename(old, input.value)
+    this.focusPencil(input.value.split(',')[0].trim().toLowerCase() || old)
+  }
+
+  protected renameOnBlur(old: string, input: HTMLInputElement): void {
+    // removing the input also blurs it, by then renaming has ended
+    if (this.session.renaming() === old) this.session.rename(old, input.value)
+  }
+
+  protected stopRenaming(name: string): void {
+    this.session.renaming.set(null)
+    this.focusPencil(name)
+  }
+
+  // keyboard users keep their place in the list
+  private focusPencil(name: string): void {
+    setTimeout(() =>
+      document.querySelector<HTMLElement>(`[aria-label="Rename ${CSS.escape(name)}"]`)?.focus(),
+    )
   }
 
   protected cook(input: HTMLInputElement): void {

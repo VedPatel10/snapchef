@@ -43,7 +43,10 @@ interface Timer {
               [attr.aria-current]="at() === $index ? 'step' : null"
               (click)="at.set($index)"
             >
-              {{ line }}
+              @if ($index) {
+                <span>{{ $index }}.</span>
+              }
+              <span>{{ line }}</span>
             </button>
           </li>
         }
