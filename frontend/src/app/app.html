@@ -64,18 +64,21 @@
       <div class="ticket">
         <h1>Your order</h1>
         @if (session.photo(); as photo) {
-          <app-printed-photo class="photo" [src]="photo.thumbnailUrl" alt="Your ingredients" />
+          <app-printed-photo
+            class="photo"
+            [class.scanning]="session.busy() === 'reading'"
+            [src]="photo.thumbnailUrl"
+            alt="Your ingredients"
+          />
         }
-        <p role="status" class="status">
-          @switch (session.busy()) {
-            @case ('uploading') {
-              Uploading your photo...
-            }
-            @case ('reading') {
-              Looking for ingredients...
-            }
+        @switch (session.busy()) {
+          @case ('uploading') {
+            <app-waiting text="Uploading your photo" />
           }
-        </p>
+          @case ('reading') {
+            <app-waiting text="Looking for ingredients" [usual]="20" />
+          }
+        }
         @if (session.error(); as error) {
           <p class="red" role="alert">{{ error }}</p>
         }
@@ -128,6 +131,8 @@
                     >
                       @if (session.boxOf(name); as box) {
                         <app-crop [src]="session.photo()!.imageUrl" [box]="box" />
+                      } @else if (session.cutting()) {
+                        <i class="cutting"></i>
                       }
                       <span>{{ name }}</span>
                     </button>
@@ -179,7 +184,17 @@
       </div>
     </section>
 
-    @if (session.recipes(); as recipes) {
+    @if (session.busy() === 'cooking') {
+      <section class="made">
+        <h2>Order's in</h2>
+        <app-waiting text="Writing your recipes" [usual]="12" />
+        <div class="recipes" aria-hidden="true">
+          @for (n of [1, 2, 3]; track n) {
+            <div class="slot"><div class="ticket blank"></div></div>
+          }
+        </div>
+      </section>
+    } @else if (session.recipes(); as recipes) {
       <section class="made" aria-live="polite">
         <h2>{{ recipes.length ? 'What you can make' : 'No matching recipes' }}</h2>
         <p>
@@ -202,6 +217,11 @@
                 [canTear]="true"
                 (tear)="session.tear(recipe)"
               />
+              @if (session.torn() === recipe) {
+                <div class="ticket blank next">
+                  <app-waiting text="Printing another" [usual]="12" />
+                </div>
+              }
             </div>
           }
         </div>

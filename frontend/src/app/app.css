@@ -450,3 +450,66 @@ details > .tape {
   stroke: currentColor;
   stroke-width: 2;
 }
+
+.scanning::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: var(--red);
+  animation: scan 2.4s ease-in-out infinite alternate;
+}
+@keyframes scan {
+  to {
+    top: calc(100% - 6px);
+  }
+}
+.cutting {
+  width: 3.2rem;
+  height: 3.2rem;
+  margin: 0.25rem 0;
+  background: #16181a22;
+  animation: wait 1.2s steps(4) infinite alternate;
+}
+@keyframes wait {
+  to {
+    opacity: 0.3;
+  }
+}
+/* paper comes out slowly while the AI writes */
+.made,
+.order [role='alert'] {
+  /* clear of the bar at the top */
+  scroll-margin-top: 7rem;
+}
+.recipes .slot .blank {
+  height: 24rem;
+  animation: feed 12s steps(40) backwards;
+}
+.recipes .slot {
+  display: grid;
+}
+.recipes .slot > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+/* sticky, so it shows up where the trash can was tapped */
+.recipes .slot .next {
+  position: sticky;
+  top: 8rem;
+  align-self: start;
+  height: auto;
+  animation: feed 1s steps(9) 0.6s backwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scanning::after,
+  .cutting,
+  .recipes .slot .blank {
+    animation: none;
+  }
+}
+@media (max-width: 40rem) {
+  .recipes .slot .blank:not(.next) {
+    height: 8rem;
+  }
+}

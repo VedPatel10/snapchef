@@ -31,6 +31,7 @@ export class Session {
   readonly renaming = signal<string | null>(null)
   // new name to the name the photo reader used, which the crops are stored under
   readonly #foundAs = signal<Record<string, string>>({})
+  readonly cutting = signal(false)
   readonly crossedOut = signal<string[]>([])
   readonly recipes = signal<Recipe[] | null>(null)
   readonly recipesSource = signal<Source>('ai')
@@ -104,9 +105,12 @@ export class Session {
 
   async #loadBoxes(photoId: string): Promise<void> {
     const run = this.#run
+    this.cutting.set(true)
     // the list works without crops
     const found = await this.#api.boxes(photoId).catch(() => null)
-    if (found && run === this.#run) this.boxes.set(found.boxes)
+    if (run !== this.#run) return
+    this.cutting.set(false)
+    if (found) this.boxes.set(found.boxes)
   }
 
   add(text: string): void {
@@ -214,6 +218,7 @@ export class Session {
     this.questions.set([])
     this.crossedOut.set([])
     this.boxes.set({})
+    this.cutting.set(false)
     this.renaming.set(null)
     this.#foundAs.set({})
     this.recipes.set(null)

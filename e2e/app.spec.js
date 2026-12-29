@@ -45,8 +45,19 @@ test('uploads a photo and gets AI recipes', async ({ page }) => {
   await page.keyboard.press('Enter')
   await expect(page.getByRole('button', { name: 'Rename ground lamb' })).toBeFocused()
 
+  let finish
+  await page.route('**/api/recipes', async (route) => {
+    await new Promise((done) => (finish = done))
+    await route.continue()
+  })
   await page.getByRole('button', { name: 'Find recipes' }).click()
+  await expect(page.getByText('Writing your recipes...')).toBeInViewport()
+  await expect(page.getByText('1s, usually about 12s')).toBeVisible()
+  await expectAccessible(page)
+  finish()
   await expect(page.getByRole('heading', { name: 'Test kitchen eggs' })).toBeVisible()
+  await expect(page.getByText('Writing your recipes...')).toHaveCount(0)
+  await page.unroute('**/api/recipes')
   await expect(page.getByText('Written by AI')).toBeVisible()
 
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])

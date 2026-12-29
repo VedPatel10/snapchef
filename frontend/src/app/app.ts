@@ -14,10 +14,11 @@ import { fromLink } from './recipe-link'
 import { RecipeTicket } from './recipe-ticket'
 import { Session } from './session'
 import { Swing } from './swing'
+import { Waiting } from './waiting'
 
 @Component({
   selector: 'app-root',
-  imports: [Crop, PrintedPhoto, RecipeTicket, Swing],
+  imports: [Crop, PrintedPhoto, RecipeTicket, Swing, Waiting],
   templateUrl: './app.html',
   styleUrl: './app.css',
   // the tickets inside other components use these styles too
@@ -109,6 +110,10 @@ export class App {
     this.focusPencil(name)
   }
 
+  private show(selector: string): void {
+    setTimeout(() => document.querySelector(selector)?.scrollIntoView?.())
+  }
+
   // keyboard users keep their place in the list
   private focusPencil(name: string): void {
     setTimeout(() =>
@@ -116,9 +121,13 @@ export class App {
     )
   }
 
-  protected cook(input: HTMLInputElement): void {
+  protected async cook(input: HTMLInputElement): Promise<void> {
     this.session.add(input.value) // in case they typed but did not press Add
     input.value = ''
-    void this.session.cook()
+    const cooking = this.session.cook()
+    // the recipes can be far away from the button
+    this.show('.made')
+    await cooking
+    if (this.session.error()) this.show('.order [role=alert]')
   }
 }
