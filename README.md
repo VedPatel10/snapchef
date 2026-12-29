@@ -71,10 +71,8 @@ flowchart TB
     write -.->|busy| backup[Backup on OpenRouter]:::ai --> repair
     backup -.->|also busy| saved[(Saved recipes)]:::store --> tickets
     repair --> tickets[Tickets and cook mode]:::web
-    tickets --> eat([You cook]):::person
-    tickets --> friend([A friend opens your link]):::person
   end
-  one --> two --> three
+  one --> two --> three --> eat([You cook, or send a friend the link]):::person
 
   classDef person fill:#ffc2d4,stroke:#c2185b,stroke-width:2px,color:#3b0a1c
   classDef web fill:#bfe0ff,stroke:#1565c0,stroke-width:2px,color:#0a2540
