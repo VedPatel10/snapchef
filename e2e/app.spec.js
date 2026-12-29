@@ -138,6 +138,10 @@ test('fits a phone screen without sideways scrolling', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Salmon night' })).toBeVisible()
   expect(await overflow()).toBe(0)
   await page.getByRole('button', { name: 'Salmon night' }).click()
+  await page.getByRole('button', { name: 'Rename salmon' }).click()
+  const box = await page.getByLabel('New name for salmon').boundingBox()
+  expect(box.width).toBeGreaterThan(150)
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Find recipes' }).click()
   await expect(page.getByRole('heading', { name: 'What you can make' })).toBeVisible()
   // names first, tap to open

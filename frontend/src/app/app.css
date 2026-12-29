@@ -186,7 +186,6 @@ main {
 .lines button {
   width: 100%;
   min-height: 2.6rem;
-  border-bottom: 2px dotted #16181a66;
   font-size: 1.35rem;
 }
 .lines span {
@@ -426,6 +425,7 @@ details > .tape {
 .lines li {
   display: flex;
   align-items: center;
+  border-bottom: 2px dotted #16181a66;
 }
 .lines li > button:first-child {
   flex: 1;
@@ -434,6 +434,9 @@ details > .tape {
 .lines .write {
   flex: 1;
   margin: 0.4rem 0;
+}
+.lines .write button {
+  width: auto;
 }
 .lines .rename {
   flex: none;
